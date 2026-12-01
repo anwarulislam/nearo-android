@@ -287,12 +287,18 @@ class RemoteKeyboardPlugin : Plugin() {
             }
 
             SpecialKeys.ENTER -> {
-                if (focus.isEditable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                    focus.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) return
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (DeviceHelper.isTv) {
+                    if (focus.isEditable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                        focus.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) return
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        KdeConnectAccessibilityService.instance?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DPAD_CENTER)
+                    } else if (!focus.isEditable) {
+                        focus.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    }
+                } else if (focus.isEditable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     KdeConnectAccessibilityService.instance?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DPAD_CENTER)
-                } else if (!focus.isEditable) {
-                    focus.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    focus.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
                 }
             }
 
