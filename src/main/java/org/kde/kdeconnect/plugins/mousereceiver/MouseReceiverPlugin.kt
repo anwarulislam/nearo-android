@@ -95,12 +95,12 @@ class MouseReceiverPlugin : Plugin() {
             }
             isScroll -> {
                 // Log.i("MouseReceiverPlugin", "scroll dx: $dx dy: $dy")
-                KdeConnectAccessibilityService.instance?.scroll(dx, dy) // dx is always 0
+                KdeConnectAccessibilityService.instance?.scroll(dx, dy)
             }
             dx != 0 || dy != 0 -> {
                 KdeConnectAccessibilityService.instance?.move(dx, dy)
             }
-            x != 0 || y != 0 -> {
+            np.has("x") || np.has("y") -> {
                 KdeConnectAccessibilityService.instance?.setPos(x, y)
             }
             !np.has("dx") && !np.has("dy") && !np.has("x") && !np.has("y") -> {

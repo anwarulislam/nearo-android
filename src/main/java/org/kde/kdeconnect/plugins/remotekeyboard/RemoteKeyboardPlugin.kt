@@ -7,7 +7,6 @@
 package org.kde.kdeconnect.plugins.remotekeyboard
 
 import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -15,13 +14,12 @@ import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
-import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT
 import androidx.annotation.RequiresApi
-import androidx.core.content.getSystemService
 import androidx.fragment.app.DialogFragment
 import org.kde.kdeconnect.KdeConnectAccessibilityService
+import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
@@ -60,18 +58,7 @@ class RemoteKeyboardPlugin : Plugin() {
         private const val TAG = "RemoteKeyboardPlugin"
     }
 
-    override fun checkRequiredPermissions(): Boolean {
-        val accessibilityManager = context.getSystemService<AccessibilityManager>()!!
-        val enabledServices = accessibilityManager.getEnabledAccessibilityServiceList(
-            AccessibilityServiceInfo.FEEDBACK_ALL_MASK
-        )
-
-        return enabledServices.any { enabledService ->
-            val serviceInfo = enabledService.resolveInfo.serviceInfo
-            serviceInfo.packageName == context.packageName &&
-                serviceInfo.name == KdeConnectAccessibilityService::class.java.name
-        }
-    }
+    override fun checkRequiredPermissions(): Boolean = KdeConnectAccessibilityService.instance != null
 
     override fun onCreate() {
         val np = NetworkPacket(PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE)
@@ -135,13 +122,27 @@ class RemoteKeyboardPlugin : Plugin() {
 
     private fun handleKey(np: NetworkPacket): Boolean {
         val key = np.getString("key")
-        val sKey = np.getInt("specialKey")
+        val sKey = np.getInt("specialKey", 0)
 
         if (key == "" && sKey == 0) {
             return false
         }
 
-        val focus = KdeConnectAccessibilityService.instance?.findFocus(FOCUS_INPUT)
+        val service = KdeConnectAccessibilityService.instance ?: return false
+        val focus = service.findFocus(FOCUS_INPUT)
+        if (DeviceHelper.isTv && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !np.getBoolean("shift") && !np.getBoolean("ctrl")) {
+            val action = when (SpecialKeys.fromInt(sKey)) {
+                SpecialKeys.DPAD_LEFT -> AccessibilityService.GLOBAL_ACTION_DPAD_LEFT
+                SpecialKeys.DPAD_RIGHT -> AccessibilityService.GLOBAL_ACTION_DPAD_RIGHT
+                SpecialKeys.DPAD_UP -> AccessibilityService.GLOBAL_ACTION_DPAD_UP
+                SpecialKeys.DPAD_DOWN -> AccessibilityService.GLOBAL_ACTION_DPAD_DOWN
+                SpecialKeys.ESCAPE -> AccessibilityService.GLOBAL_ACTION_BACK
+                SpecialKeys.ENTER -> if (focus?.isEditable != true) AccessibilityService.GLOBAL_ACTION_DPAD_CENTER else null
+                else -> null
+            }
+            if (action != null) return service.performGlobalAction(action)
+        }
         if (focus == null) {
             val specialKey = SpecialKeys.fromInt(sKey)
             if (specialKey == SpecialKeys.TAB) {
@@ -161,7 +162,7 @@ class RemoteKeyboardPlugin : Plugin() {
         } else if (sKey != 0) {
             specialKey(focus, sKey)
         } else {
-            keyInput(focus, key)
+            return keyInput(focus, key)
         }
         return true
     }
@@ -286,10 +287,12 @@ class RemoteKeyboardPlugin : Plugin() {
             }
 
             SpecialKeys.ENTER -> {
-                if (focus.isEditable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (focus.isEditable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                    focus.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) return
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     KdeConnectAccessibilityService.instance?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DPAD_CENTER)
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    focus.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+                } else if (!focus.isEditable) {
+                    focus.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                 }
             }
 

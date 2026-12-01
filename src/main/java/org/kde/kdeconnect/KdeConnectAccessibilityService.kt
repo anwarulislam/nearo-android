@@ -12,6 +12,7 @@ import android.accessibilityservice.GestureDescription.StrokeDescription
 import android.content.res.Configuration
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -24,10 +25,12 @@ import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.ImageView
 import androidx.annotation.RequiresApi
 import androidx.core.content.getSystemService
 import androidx.core.math.MathUtils.clamp
+import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.plugins.inputdevicesreceiver.InputDevicesReceiverPlugin.Cursor
 import org.kde.kdeconnect_tp.R
 import java.util.ArrayDeque
@@ -58,7 +61,7 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        gravity = Gravity.START or Gravity.TOP
+        gravity = Gravity.LEFT or Gravity.TOP
     }
 
     private val runHandler = Handler(Looper.getMainLooper())
@@ -69,6 +72,7 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
 
     private var swipeStoke: StrokeDescription? = null
     private var scrollSum = 0.0
+    private var scrollingHorizontally = false
 
     private var cursorHalfWidth = 0
     private var cursorHalfHeight = 0
@@ -79,7 +83,6 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService<WindowManager>()!!
-        instance = this
         Log.i("KdeConnectAccessibilityService", "created")
     }
 
@@ -108,6 +111,8 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
         y = displayMetrics.heightPixels / 2
 
         updateScreenBounds()
+        instance = this
+        KdeConnect.getInstance().reloadAllDevicePlugins()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -184,7 +189,8 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
 
     @RequiresApi(api = Build.VERSION_CODES.N)
     fun click(x: Int, y: Int): Boolean {
-        return dispatchGesture(createClick(x, y, 1 /*ms*/), null, null)
+        if (DeviceHelper.isTv && performTvActionAt(x, y, AccessibilityAction.ACTION_CLICK)) return true
+        return dispatchGesture(createClick(x, y, ViewConfiguration.getTapTimeout()), null, null)
     }
 
     @RequiresApi(api = Build.VERSION_CODES.N)
@@ -219,7 +225,7 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
         swipeStoke = stroke
         val builder = GestureDescription.Builder()
         builder.addStroke(stroke)
-        (cursorView?.findViewById<View>(R.id.mouse_cursor) as? ImageView)?.setImageResource(R.drawable.mouse_pointer_clicked)
+        runHandler.post { cursorView?.findViewById<ImageView>(R.id.mouse_cursor)?.setImageResource(R.drawable.mouse_pointer_clicked) }
         return dispatchGesture(builder.build(), null, null)
     }
 
@@ -245,26 +251,60 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
         val builder = GestureDescription.Builder()
         builder.addStroke(finalStroke)
         swipeStoke = null
-        (cursorView?.findViewById<View>(R.id.mouse_cursor) as? ImageView)?.setImageResource(R.drawable.mouse_pointer)
+        runHandler.post { cursorView?.findViewById<ImageView>(R.id.mouse_cursor)?.setImageResource(R.drawable.mouse_pointer) }
         return dispatchGesture(builder.build(), null, null)
     }
 
     fun scroll(dx: Int, dy: Int): Boolean {
-        scrollSum += dy.toDouble()
-        if (sign(dy.toDouble()) != sign(scrollSum)) scrollSum = dy.toDouble()
-        if (abs(scrollSum) < 500) return false
+        val horizontal = DeviceHelper.isTv && abs(dx) > abs(dy)
+        val delta = if (horizontal) dx else dy
+        if (delta == 0) return false
+        if (horizontal != scrollingHorizontally || sign(delta.toDouble()) != sign(scrollSum)) scrollSum = 0.0
+        scrollingHorizontally = horizontal
+        scrollSum += delta
+        // TV clients also send raw wheel deltas. Phone clients send steps of 500.
+        val threshold = if (DeviceHelper.isTv) 32 else 500
+        if (abs(scrollSum) < threshold) return false
         scrollSum = 0.0
 
-        val scrollable = findNodeByAction(
-            rootInActiveWindow,
-            if (dy > 0) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD
-            else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD
-        ) ?: return false
+        val forward = delta > 0
+        val generic = if (forward) AccessibilityAction.ACTION_SCROLL_FORWARD else AccessibilityAction.ACTION_SCROLL_BACKWARD
+        if (DeviceHelper.isTv) {
+            val direction = when {
+                horizontal && forward -> AccessibilityAction.ACTION_SCROLL_RIGHT
+                horizontal -> AccessibilityAction.ACTION_SCROLL_LEFT
+                forward -> AccessibilityAction.ACTION_SCROLL_DOWN
+                else -> AccessibilityAction.ACTION_SCROLL_UP
+            }
+            return performTvActionAt(x, y, direction, generic)
+        }
+        return findNodeByAction(rootInActiveWindow, generic)?.performAction(generic.id) ?: false
+    }
 
-        return scrollable.performAction(
-            if (dy > 0) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD.id
-            else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD.id
-        )
+    // A TV control can handle accessibility clicks even when it ignores touchscreen gestures.
+    // Start at the visible child under the pointer, then try its enclosing button or scroll view.
+    private fun performTvActionAt(x: Int, y: Int, action: AccessibilityAction, scrollFallback: AccessibilityAction? = null): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val bounds = Rect()
+        fun hit(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+            node.getBoundsInScreen(bounds)
+            if (!node.isVisibleToUser || !bounds.contains(x, y)) return null
+            for (i in node.childCount - 1 downTo 0) {
+                val child = node.getChild(i) ?: continue
+                hit(child)?.let { return it }
+            }
+            return node
+        }
+        var node = hit(root)
+        while (node != null && node.isEnabled) {
+            val actions = node.actionList
+            if (action in actions && node.performAction(action.id)) return true
+            // Older widgets may advertise only forward/back. Respect explicit axis support.
+            if (scrollFallback != null && scrollFallback in actions && actions.none { it in directionalScrollActions }
+                && node.performAction(scrollFallback.id)) return true
+            node = node.parent
+        }
+        return false
     }
 
     // https://codelabs.developers.google.com/codelabs/developing-android-a11y-service/#6
@@ -291,6 +331,11 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        if (instance === this) {
+            instance = null
+            KdeConnect.getInstance().reloadAllDevicePlugins()
+        }
+        runHandler.removeCallbacks(hideRunnable)
         cursorView?.let {
             windowManager.removeView(it)
         }
@@ -302,7 +347,13 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
     override fun onInterrupt() { }
 
     companion object {
+        private val directionalScrollActions = setOf(
+            AccessibilityAction.ACTION_SCROLL_LEFT, AccessibilityAction.ACTION_SCROLL_RIGHT,
+            AccessibilityAction.ACTION_SCROLL_UP, AccessibilityAction.ACTION_SCROLL_DOWN
+        )
+        @Volatile
         var instance: KdeConnectAccessibilityService? = null
+            private set
 
         @RequiresApi(api = Build.VERSION_CODES.N)
         private fun createClick(x: Int, y: Int, duration: Int): GestureDescription {

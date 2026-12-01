@@ -48,6 +48,18 @@ class BatteryPluginTest {
     // LOCAL -> REMOTE
 
     @Test
+    fun noBatteryDoesNotReportZeroCharge() {
+        val intent = Intent(Intent.ACTION_BATTERY_CHANGED).apply {
+            putExtra(BatteryManager.EXTRA_PRESENT, false)
+            putExtra(BatteryManager.EXTRA_LEVEL, 0)
+            putExtra(BatteryManager.EXTRA_SCALE, 100)
+            putExtra(BatteryManager.EXTRA_PLUGGED, BatteryManager.BATTERY_PLUGGED_AC)
+        }
+        batteryPlugin.receiver.onReceive(context, intent)
+        Assert.assertNull(packet)
+    }
+
+    @Test
     fun testSendBatteryLow() {
         val batLowIntent = Intent().apply {
             action = Intent.ACTION_BATTERY_LOW
