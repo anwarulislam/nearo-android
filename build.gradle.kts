@@ -42,7 +42,7 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = providers.gradleProperty("personalVersionCode").map { it.toInt() }.orElse(13703).get()
-        versionName = "1.37.3"
+        versionName = providers.gradleProperty("personalVersionName").orElse("1.37.3").get()
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     buildFeatures {
