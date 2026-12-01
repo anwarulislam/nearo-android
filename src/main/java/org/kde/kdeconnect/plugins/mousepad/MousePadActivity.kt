@@ -27,8 +27,10 @@ import androidx.core.content.getSystemService
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import org.kde.kdeconnect.DeviceType
 import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.base.BaseActivity
+import org.kde.kdeconnect.ui.compose.KdeTheme
 import org.kde.kdeconnect.ui.PluginSettingsActivity
 import org.kde.kdeconnect.ui.compose.components.addDeviceDisconnectedOverlay
 import org.kde.kdeconnect.ui.showDeviceStatus
@@ -57,7 +59,6 @@ class MousePadActivity :
     private var displayDpiMultiplier: Float = 1.0f
     private var scrollDirection: Int = 1
     private var scrollCoefficient: Double = 1.0
-    private var allowGyro: Boolean = false
     private var gyroEnabled: Boolean = false
     private var doubleTapDragEnabled: Boolean = false
     private var gyroscopeSensitivity: Int = 100
@@ -153,7 +154,17 @@ class MousePadActivity :
         mDetector.setOnDoubleTapListener(this)
         mSensorManager = getSystemService<SensorManager>()
 
+        binding.gyroToggle.setOnClickListener {
+            plugin.preferences.edit().putBoolean(getString(R.string.gyro_mouse_enabled), binding.gyroToggle.isChecked).apply()
+        }
         binding.scrollRail.sendScroll = { dy -> sendScroll(0.0, scrollDirection * dy) }
+        if (plugin.device.deviceType == DeviceType.TV) {
+            binding.tvControls.setContent {
+                KdeTheme(this) {
+                    TvRemoteControls(plugin) { keyListenerView.sendSpecialKey(it) }
+                }
+            }
+        }
         binding.spacePrevious.setOnClickListener { sendSpaceShortcut(KeyEvent.KEYCODE_DPAD_LEFT) }
         binding.spaceOverview.setOnClickListener { sendSpaceShortcut(KeyEvent.KEYCODE_DPAD_UP) }
         binding.spaceNext.setOnClickListener { sendSpaceShortcut(KeyEvent.KEYCODE_DPAD_RIGHT) }
@@ -188,20 +199,20 @@ class MousePadActivity :
     }
 
     override fun onResume() {
+        if (!::plugin.isInitialized) {
+            super.onResume()
+            return
+        }
         applyPrefs()
 
-        if (allowGyro && !gyroEnabled) {
-            mSensorManager?.let {
-                it.registerListener(this, it.getDefaultSensor(Sensor.TYPE_GYROSCOPE), SensorManager.SENSOR_DELAY_GAME)
-            }
-            gyroEnabled = true
-        }
+        updateGyro(true)
 
         invalidateOptionsMenu()
 
         super.onResume()
-        if (!::plugin.isInitialized) return
         watchingTextFocus = true
+        plugin.onRemoteControlsChanged = ::updateMouseControls
+        updateMouseControls()
         plugin.startTextFocus { token ->
             if (token == lastTextFocusToken) return@startTextFocus
             lastTextFocusToken = token
@@ -231,22 +242,14 @@ class MousePadActivity :
 
     override fun onPause() {
         watchingTextFocus = false
-        if (::plugin.isInitialized) plugin.stopTextFocus()
+        if (::plugin.isInitialized) {
+            plugin.onRemoteControlsChanged = null
+            plugin.stopTextFocus()
+        }
         pendingShowKeyboard = false
         clearShortcutKeys()
-        if (gyroEnabled) {
-            mSensorManager?.unregisterListener(this)
-            gyroEnabled = false
-        }
+        if (::plugin.isInitialized) updateGyro(false)
         super.onPause()
-    }
-
-    override fun onStop() {
-        if (gyroEnabled) {
-            mSensorManager?.unregisterListener(this)
-            gyroEnabled = false
-        }
-        super.onStop()
     }
 
     override fun onDestroy() {
@@ -265,8 +268,8 @@ class MousePadActivity :
 
         val mouseButtonsEnabled = plugin.preferences.getBoolean(getString(R.string.mousepad_mouse_buttons_enabled_pref), true)
 
-        menu.findItem(R.id.menu_right_click).isVisible = !mouseButtonsEnabled
-        menu.findItem(R.id.menu_middle_click).isVisible = !mouseButtonsEnabled
+        menu.findItem(R.id.menu_right_click).isVisible = plugin.device.deviceType != DeviceType.TV && !mouseButtonsEnabled
+        menu.findItem(R.id.menu_middle_click).isVisible = plugin.device.deviceType != DeviceType.TV && !mouseButtonsEnabled
         return true
     }
 
@@ -489,7 +492,11 @@ class MousePadActivity :
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-        prefsApplied = false
+        if (key == getString(R.string.gyro_mouse_enabled)) {
+            updateGyro(watchingTextFocus)
+        } else {
+            prefsApplied = false
+        }
     }
 
     override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
@@ -606,10 +613,8 @@ class MousePadActivity :
 
         binding.scrollRail.sensitivity = scrollCoefficient
 
-        allowGyro = isGyroSensorAvailable() && p.getBoolean(getString(R.string.gyro_mouse_enabled), false)
-        if (allowGyro) {
-            gyroscopeSensitivity = p.getInt(getString(R.string.gyro_mouse_sensitivity), 100)
-        }
+        binding.scrollRail.visibility = if (p.getBoolean(getString(R.string.remote_show_scroller_key), true)) View.VISIBLE else View.GONE
+        gyroscopeSensitivity = p.getInt(getString(R.string.gyro_mouse_sensitivity), 100)
 
         val singleTapSetting = p.getString(
             getString(R.string.mousepad_single_tap_key),
@@ -675,14 +680,26 @@ class MousePadActivity :
 
     private fun updateMouseControls() {
         val compact = keyboardShown && resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        binding.spacesHeading.visibility = if (compact) View.GONE else View.VISIBLE
+        val tv = plugin.device.deviceType == DeviceType.TV
+        binding.tvControls.visibility = if (tv && !compact) View.VISIBLE else View.GONE
+        binding.spacesHeading.visibility = if (plugin.hasMacSpaces && !compact) View.VISIBLE else View.GONE
         binding.spacesButtons.visibility = binding.spacesHeading.visibility
         val showMouse = plugin.preferences.getBoolean(getString(R.string.mousepad_mouse_buttons_enabled_pref), true)
-        binding.mouseButtons.visibility = if (showMouse && !compact) View.VISIBLE else View.GONE
+        binding.mouseButtons.visibility = if (!tv && showMouse && !compact) View.VISIBLE else View.GONE
     }
 
-    private fun isGyroSensorAvailable(): Boolean {
-        return mSensorManager?.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null
+    private fun updateGyro(active: Boolean) {
+        val manager = mSensorManager
+        val sensor = manager?.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        val enabled = plugin.preferences.getBoolean(getString(R.string.gyro_mouse_enabled), false)
+        binding.gyroToggle.visibility = if (sensor == null) View.GONE else View.VISIBLE
+        binding.gyroToggle.isChecked = enabled
+        if (active && enabled && sensor != null) {
+            if (!gyroEnabled) gyroEnabled = manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
+        } else if (gyroEnabled) {
+            manager?.unregisterListener(this)
+            gyroEnabled = false
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {

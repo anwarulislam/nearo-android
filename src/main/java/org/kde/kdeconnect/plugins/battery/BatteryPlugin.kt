@@ -62,8 +62,10 @@ class BatteryPlugin : Plugin() {
                 return
             }
 
-            val level = batteryIntent.getIntExtra(BatteryManager.EXTRA_LEVEL, 100)
+            if (!batteryIntent.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true)) return
+            val level = batteryIntent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
             val scale = batteryIntent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            if (scale <= 0 || level !in 0..scale) return
             val plugged = batteryIntent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
 
             val currentCharge = level * 100 / scale
@@ -91,7 +93,7 @@ class BatteryPlugin : Plugin() {
             addAction(Intent.ACTION_BATTERY_OKAY)
         }
         val currentState = context.registerReceiver(receiver, intentFilter)
-        receiver.onReceive(context, currentState)
+        currentState?.let { receiver.onReceive(context, it) }
     }
 
     override fun onDestroy() {

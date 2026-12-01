@@ -9,6 +9,10 @@ import android.Manifest
 import android.os.Handler
 import android.os.Looper
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+import org.kde.kdeconnect.plugins.mousereceiver.TvRemote
 import android.app.Activity
 import android.content.Intent
 import android.view.KeyEvent
@@ -25,6 +29,9 @@ class MousePadPlugin : Plugin() {
         private set
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    var hasMacSpaces = false
+        private set
+    var onRemoteControlsChanged: (() -> Unit)? = null
     private var supportsFocus = false
     private var sessionId = ""
     private var focusListener: ((String) -> Unit)? = null
@@ -42,25 +49,63 @@ class MousePadPlugin : Plugin() {
     }
 
     private fun requestFocusUpdates(enabled: Boolean) {
-        if (!supportsFocus || sessionId.isEmpty() || !device.isReachable) return
+        if ((!supportsFocus && device.deviceType != DeviceType.TV) || sessionId.isEmpty() || !device.isReachable) return
         val request = NetworkPacket(PACKET_TYPE_MOUSEPAD_REQUEST)
         request["nearoWatchTextFocus"] = enabled
         request["nearoSession"] = sessionId
         device.sendPacket(request)
     }
 
+    private val tvRequests = ConcurrentHashMap<String, CompletableDeferred<NetworkPacket?>>()
+
+    internal suspend fun requestTv(action: String, packageName: String? = null): NetworkPacket? {
+        if (!device.isReachable || !device.supportsPacketType(TvRemote.REQUEST)) return null
+        val id = UUID.randomUUID().toString()
+        val reply = CompletableDeferred<NetworkPacket?>()
+        tvRequests[id] = reply
+        try {
+            val packet = NetworkPacket(TvRemote.REQUEST)
+            packet["requestId"] = id
+            packet["action"] = action
+            if (packageName != null) packet["package"] = packageName
+            device.sendPacket(packet)
+            return withTimeoutOrNull(8000) { reply.await() }
+        } finally {
+            tvRequests.remove(id)
+        }
+    }
+
     override fun onPacketReceived(np: NetworkPacket): Boolean {
+        if (np.type == TvRemote.RESPONSE) {
+            tvRequests[np.getString("requestId", "")]?.complete(np)
+            return true
+        }
         mainHandler.post {
+            if (np.has("state")) isKeyboardEnabled = np.getBoolean("state", true)
             if (np.has("nearoFocusSupport")) {
                 supportsFocus = np.getBoolean("nearoFocusSupport", false)
-                if (focusListener != null) requestFocusUpdates(true)
+                // The original Nearo Mac receiver announced only its focus extension.
+                // New receivers identify their platform in the same handshake.
+                val computer = device.deviceType == DeviceType.LAPTOP || device.deviceType == DeviceType.DESKTOP
+                val platform = np.getString("nearoInputPlatform", "")
+                hasMacSpaces = computer && (platform == "macos" || (platform.isEmpty() && supportsFocus))
+                onRemoteControlsChanged?.invoke()
+                if (focusListener != null && supportsFocus) requestFocusUpdates(true)
             }
             if (np.has("nearoFocusToken") && np.getString("nearoSession", "") == sessionId && isKeyboardEnabled) {
                 focusListener?.invoke(np.getString("nearoFocusToken", ""))
             }
         }
-        this.isKeyboardEnabled = np.getBoolean("state", true)
         return true
+    }
+
+    override fun onDestroy() {
+        tvRequests.values.forEach { it.complete(null) }
+        mainHandler.post {
+            hasMacSpaces = false
+            supportsFocus = false
+            onRemoteControlsChanged?.invoke()
+        }
     }
 
     override val displayName: String
@@ -199,7 +244,12 @@ class MousePadPlugin : Plugin() {
 
     fun sendBack() {
         val np = NetworkPacket(PACKET_TYPE_MOUSEPAD_REQUEST)
-        np["specialKey"] = KeyListenerView.SpecialKeysMap.get(KeyEvent.KEYCODE_ESCAPE)
+        if (device.deviceType == DeviceType.TV && device.deviceInfo.incomingCapabilities?.contains(TvRemote.REQUEST) == true) {
+            // Android's mouse receiver owns system Back, including while an IME is open.
+            np["backclick"] = true
+        } else {
+            np["specialKey"] = KeyListenerView.SpecialKeysMap.get(KeyEvent.KEYCODE_ESCAPE)
+        }
         device.sendPacket(np)
     }
 
@@ -220,8 +270,8 @@ class MousePadPlugin : Plugin() {
         device.sendPacket(np)
     }
 
-    override val supportedPacketTypes = arrayOf(PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE)
-    override val outgoingPacketTypes = arrayOf(PACKET_TYPE_MOUSEPAD_REQUEST)
+    override val supportedPacketTypes = arrayOf(PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE, TvRemote.RESPONSE)
+    override val outgoingPacketTypes = arrayOf(PACKET_TYPE_MOUSEPAD_REQUEST, TvRemote.REQUEST)
 
     companion object {
         const val PACKET_TYPE_MOUSEPAD_REQUEST: String = "kdeconnect.mousepad.request"

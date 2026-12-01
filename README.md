@@ -16,6 +16,8 @@ Build a debug APK with JDK 21 and the Android SDK installed.
 ./gradlew assembleDebug
 ```
 
+Each untagged push to `main` increments the patch version. To release a specific version, push a version tag such as `v8.0.0`. The next untagged push on that release line produces `v8.0.1`.
+
 Report Nearo issues and submit changes in this repository. [Issues](https://github.com/anwarulislam/nearo-android/issues) · [Pull requests](https://github.com/anwarulislam/nearo-android/pulls)
 
 ## Credits

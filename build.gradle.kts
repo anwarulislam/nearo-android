@@ -42,10 +42,11 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = providers.gradleProperty("personalVersionCode").map { it.toInt() }.orElse(13703).get()
-        versionName = "1.37.3"
+        versionName = providers.gradleProperty("personalVersionName").orElse("1.37.3").get()
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     buildFeatures {
+        aidl = true
         viewBinding = true
         compose = true
         buildConfig = true
@@ -270,6 +271,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     implementation(libs.androidx.media)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
