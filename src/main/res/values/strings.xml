@@ -718,4 +718,18 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="remote_key_shift_description">Shift</string>
     <string name="remote_key_escape">Esc</string>
     <string name="remote_key_escape_description">Escape</string>
+    <string name="tv_remote_apps">Apps</string>
+    <string name="tv_remote_volume">Volume</string>
+    <string name="tv_remote_channel">Channel</string>
+    <string name="tv_remote_volume_up">Volume up</string>
+    <string name="tv_remote_volume_down">Volume down</string>
+    <string name="tv_remote_channel_up">Channel up</string>
+    <string name="tv_remote_channel_down">Channel down</string>
+    <string name="tv_remote_ok">OK</string>
+    <string name="tv_remote_retry">Retry</string>
+    <string name="tv_remote_failed">Couldn’t reach the TV remote controls.</string>
+    <string name="tv_remote_launch_failed">Couldn’t open this app on the TV.</string>
+    <string name="tv_remote_channel_unavailable">Channel control needs Shizuku on the TV.</string>
+    <string name="tv_remote_empty">No launchable apps found.</string>
+    <string name="tv_remote_page">Page %1$d of %2$d</string>
 </resources>

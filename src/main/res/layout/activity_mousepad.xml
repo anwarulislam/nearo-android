@@ -81,78 +81,11 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
                 android:contentDescription="@string/remote_scroll_description" />
         </LinearLayout>
 
-        <LinearLayout
+        <androidx.compose.ui.platform.ComposeView
             android:id="@+id/tv_controls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layoutDirection="ltr"
-            android:orientation="vertical"
-            android:visibility="gone">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/tv_back"
-                    style="@style/RemoteShortcutButton"
-                    android:contentDescription="@string/bigscreen_back"
-                    app:icon="@drawable/ic_arrow_back_black_24dp"
-                    app:iconGravity="textStart"
-                    app:iconPadding="0dp" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/tv_home"
-                    style="@style/RemoteShortcutButton"
-                    android:contentDescription="@string/bigscreen_home"
-                    app:icon="@drawable/ic_home_black_24dp"
-                    app:iconGravity="textStart"
-                    app:iconPadding="0dp" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/tv_keyboard"
-                    style="@style/RemoteShortcutButton"
-                    android:contentDescription="@string/show_keyboard"
-                    app:icon="@drawable/ic_action_keyboard_24dp"
-                    app:iconGravity="textStart"
-                    app:iconPadding="0dp" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/tv_left"
-                    style="@style/RemoteShortcutButton"
-                    android:contentDescription="@string/bigscreen_left"
-                    app:icon="@drawable/outline_arrow_left_24"
-                    app:iconGravity="textStart"
-                    app:iconPadding="0dp" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/tv_up"
-                    style="@style/RemoteShortcutButton"
-                    android:contentDescription="@string/bigscreen_up"
-                    app:icon="@drawable/outline_arrow_drop_up_24"
-                    app:iconGravity="textStart"
-                    app:iconPadding="0dp" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/tv_select"
-                    style="@style/RemoteShortcutButton"
-                    android:contentDescription="@string/bigscreen_select"
-                    app:icon="@drawable/ic_keyboard_return_black_24dp"
-                    app:iconGravity="textStart"
-                    app:iconPadding="0dp" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/tv_down"
-                    style="@style/RemoteShortcutButton"
-                    android:contentDescription="@string/bigscreen_down"
-                    app:icon="@drawable/outline_arrow_drop_down_24"
-                    app:iconGravity="textStart"
-                    app:iconPadding="0dp" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/tv_right"
-                    style="@style/RemoteShortcutButton"
-                    android:contentDescription="@string/bigscreen_right"
-                    app:icon="@drawable/outline_arrow_right_24"
-                    app:iconGravity="textStart"
-                    app:iconPadding="0dp" />
-            </LinearLayout>
-        </LinearLayout>
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/spaces_heading"

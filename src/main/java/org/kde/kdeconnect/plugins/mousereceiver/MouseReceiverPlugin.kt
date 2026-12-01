@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.annotation.RequiresApi
 import androidx.fragment.app.DialogFragment
 import org.kde.kdeconnect.KdeConnectAccessibilityService
+import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
@@ -38,6 +39,11 @@ class MouseReceiverPlugin : Plugin() {
             .create()
 
     override fun onPacketReceived(np: NetworkPacket): Boolean {
+        if (np.type == TvRemote.REQUEST) {
+            if (!DeviceHelper.isTv) return false
+            device.sendPacket(TvRemote.reply(KdeConnectAccessibilityService.instance, np))
+            return true
+        }
         if (np.has("nearoWatchTextFocus")) return false
         if (getMousePadPacketType(np) != MousePadPacketType.Mouse) {
             return false // This packet will be handled by the remotekeyboard instead, silently ignore
@@ -133,9 +139,9 @@ class MouseReceiverPlugin : Plugin() {
     override val description: String
         get() = context.getString(R.string.mouse_receiver_plugin_description)
 
-    override val supportedPacketTypes: Array<String> = arrayOf(PACKET_TYPE_MOUSEPAD_REQUEST)
+    override val supportedPacketTypes: Array<String> = arrayOf(PACKET_TYPE_MOUSEPAD_REQUEST, TvRemote.REQUEST)
 
-    override val outgoingPacketTypes: Array<String> = emptyArray()
+    override val outgoingPacketTypes: Array<String> = arrayOf(TvRemote.RESPONSE)
 
     companion object {
         private const val PACKET_TYPE_MOUSEPAD_REQUEST = "kdeconnect.mousepad.request"

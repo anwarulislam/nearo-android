@@ -9,6 +9,10 @@ import android.Manifest
 import android.os.Handler
 import android.os.Looper
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+import org.kde.kdeconnect.plugins.mousereceiver.TvRemote
 import android.app.Activity
 import android.content.Intent
 import android.view.KeyEvent
@@ -52,7 +56,30 @@ class MousePadPlugin : Plugin() {
         device.sendPacket(request)
     }
 
+    private val tvRequests = ConcurrentHashMap<String, CompletableDeferred<NetworkPacket?>>()
+
+    internal suspend fun requestTv(action: String, packageName: String? = null): NetworkPacket? {
+        if (!device.isReachable || !device.supportsPacketType(TvRemote.REQUEST)) return null
+        val id = UUID.randomUUID().toString()
+        val reply = CompletableDeferred<NetworkPacket?>()
+        tvRequests[id] = reply
+        try {
+            val packet = NetworkPacket(TvRemote.REQUEST)
+            packet["requestId"] = id
+            packet["action"] = action
+            if (packageName != null) packet["package"] = packageName
+            device.sendPacket(packet)
+            return withTimeoutOrNull(8000) { reply.await() }
+        } finally {
+            tvRequests.remove(id)
+        }
+    }
+
     override fun onPacketReceived(np: NetworkPacket): Boolean {
+        if (np.type == TvRemote.RESPONSE) {
+            tvRequests[np.getString("requestId", "")]?.complete(np)
+            return true
+        }
         mainHandler.post {
             if (np.has("state")) isKeyboardEnabled = np.getBoolean("state", true)
             if (np.has("nearoFocusSupport")) {
@@ -73,6 +100,7 @@ class MousePadPlugin : Plugin() {
     }
 
     override fun onDestroy() {
+        tvRequests.values.forEach { it.complete(null) }
         mainHandler.post {
             hasMacSpaces = false
             supportsFocus = false
@@ -237,8 +265,8 @@ class MousePadPlugin : Plugin() {
         device.sendPacket(np)
     }
 
-    override val supportedPacketTypes = arrayOf(PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE)
-    override val outgoingPacketTypes = arrayOf(PACKET_TYPE_MOUSEPAD_REQUEST)
+    override val supportedPacketTypes = arrayOf(PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE, TvRemote.RESPONSE)
+    override val outgoingPacketTypes = arrayOf(PACKET_TYPE_MOUSEPAD_REQUEST, TvRemote.REQUEST)
 
     companion object {
         const val PACKET_TYPE_MOUSEPAD_REQUEST: String = "kdeconnect.mousepad.request"
