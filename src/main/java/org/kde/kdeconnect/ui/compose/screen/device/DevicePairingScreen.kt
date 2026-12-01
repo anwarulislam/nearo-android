@@ -6,6 +6,7 @@
 
 package org.kde.kdeconnect.ui.compose.screen.device
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -24,17 +26,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.kde.kdeconnect.PairingHandler
-import org.kde.kdeconnect.ui.compose.components.mainNavigationBottomPadding
+import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.ui.compose.KdeTheme
 import org.kde.kdeconnect.ui.compose.components.DeviceIcon
 import org.kde.kdeconnect.ui.compose.components.KdeThemePreviews
+import org.kde.kdeconnect.ui.compose.components.mainNavigationBottomPadding
 import org.kde.kdeconnect_tp.R
 
 @Composable
@@ -69,6 +80,11 @@ private fun DevicePairingScreenContent(
     onAcceptPairing: () -> Unit,
     onRejectPairing: () -> Unit
 ) {
+    val initialAction = remember { FocusRequester() }
+    if (DeviceHelper.isTv && (pairStatus == PairingHandler.PairState.NotPaired || pairStatus == PairingHandler.PairState.RequestedByPeer)) {
+        LaunchedEffect(pairStatus) { initialAction.requestFocus() }
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = mainNavigationBottomPadding()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -101,14 +117,20 @@ private fun DevicePairingScreenContent(
                 }
                 when (pairStatus) {
                     PairingHandler.PairState.NotPaired -> Button(
-                        onClick = onRequestPairing, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()
+                        onClick = onRequestPairing,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth().focusRequester(initialAction).tvFocusOutline()
                     ) { Text(stringResource(R.string.request_pairing)) }
                     PairingHandler.PairState.Requested -> LoadingIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
                     PairingHandler.PairState.RequestedByPeer -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onAcceptPairing, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) {
+                        Button(onClick = onAcceptPairing, modifier = Modifier.weight(1f).tvFocusOutline(), shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(R.string.pairing_accept))
                         }
-                        FilledTonalButton(onClick = onRejectPairing, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) {
+                        FilledTonalButton(
+                            onClick = onRejectPairing,
+                            modifier = Modifier.weight(1f).focusRequester(initialAction).tvFocusOutline(),
+                            shapes = ButtonDefaults.shapes()
+                        ) {
                             Text(stringResource(R.string.pairing_reject))
                         }
                     }
@@ -117,6 +139,14 @@ private fun DevicePairingScreenContent(
             }
         }
     }
+}
+
+@Composable
+private fun Modifier.tvFocusOutline(): Modifier {
+    if (!DeviceHelper.isTv) return this
+    var focused by remember { mutableStateOf(false) }
+    val outline = if (focused) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier
+    return onFocusChanged { focused = it.isFocused }.then(outline)
 }
 
 @KdeThemePreviews

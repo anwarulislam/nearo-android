@@ -29,6 +29,7 @@ import org.kde.kdeconnect.Device.PluginsChangedListener
 import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.PairingHandler
 import org.kde.kdeconnect.base.BaseFragment
+import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.helpers.security.SslHelper
 import org.kde.kdeconnect.plugins.battery.BatteryPlugin
 import org.kde.kdeconnect.plugins.connectivityreport.ConnectivityReportPlugin
@@ -160,9 +161,11 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
 
     override fun onResume() {
         super.onResume()
-        with(requireView()) {
-            isFocusableInTouchMode = true
-            requestFocus()
+        if (!DeviceHelper.isTv) {
+            with(requireView()) {
+                isFocusableInTouchMode = true
+                requestFocus()
+            }
         }
     }
 
