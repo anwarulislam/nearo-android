@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 package org.kde.kdeconnect.plugins.mousereceiver
 
+import android.content.Context
+import android.media.AudioManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -62,8 +64,22 @@ class TvRemoteTest {
     }
 
     @Test
+    fun sendsBothMediaKeyEventsToTheActivePlayer() {
+        val audio = mockk<AudioManager>(relaxed = true)
+        every { service.getSystemService(Context.AUDIO_SERVICE) } returns audio
+        val keys = mapOf(TvRemote.PLAY_PAUSE to KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, TvRemote.NEXT to KeyEvent.KEYCODE_MEDIA_NEXT,
+            TvRemote.PREVIOUS to KeyEvent.KEYCODE_MEDIA_PREVIOUS, TvRemote.REWIND to KeyEvent.KEYCODE_MEDIA_REWIND,
+            TvRemote.FAST_FORWARD to KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
+        for ((action, key) in keys) {
+            assertTrue(TvRemote.reply(service, request(action)).getBoolean("ok"))
+            verify { audio.dispatchMediaKeyEvent(match { it.keyCode == key && it.action == KeyEvent.ACTION_DOWN }) }
+            verify { audio.dispatchMediaKeyEvent(match { it.keyCode == key && it.action == KeyEvent.ACTION_UP }) }
+        }
+    }
+
+    @Test
     fun emitsMatchingRemoteKeysAndCorrelatesReplies() {
-        val keys = mapOf(TvRemote.VOLUME_UP to KeyEvent.KEYCODE_VOLUME_UP, TvRemote.VOLUME_DOWN to KeyEvent.KEYCODE_VOLUME_DOWN,
+        val keys = mapOf(TvRemote.MUTE to KeyEvent.KEYCODE_VOLUME_MUTE, TvRemote.VOLUME_UP to KeyEvent.KEYCODE_VOLUME_UP, TvRemote.VOLUME_DOWN to KeyEvent.KEYCODE_VOLUME_DOWN,
             TvRemote.CHANNEL_UP to KeyEvent.KEYCODE_CHANNEL_UP, TvRemote.CHANNEL_DOWN to KeyEvent.KEYCODE_CHANNEL_DOWN)
         for ((action, code) in keys) {
             val key = TvKeyChord(code, 0)

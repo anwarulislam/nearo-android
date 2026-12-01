@@ -64,6 +64,23 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
                     android:textColor="?attr/colorOnSurfaceVariant"
                     app:drawableTopCompat="@drawable/touchpad_plugin_action_24dp"
                     app:drawableTint="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/gyro_toggle"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_gravity="top|left"
+                    android:layout_margin="8dp"
+                    android:minWidth="0dp"
+                    android:checkable="true"
+                    android:contentDescription="@string/gyro_mouse_enabled_title"
+                    android:text="@string/remote_gyro"
+                    android:textColor="@color/remote_gyro_foreground"
+                    app:backgroundTint="@color/remote_gyro_background"
+                    app:icon="@drawable/remote_gyro"
+                    app:iconSize="18dp"
+                    app:iconTint="@color/remote_gyro_foreground" />
             </FrameLayout>
 
             <org.kde.kdeconnect.plugins.mousepad.RemoteScrollRail

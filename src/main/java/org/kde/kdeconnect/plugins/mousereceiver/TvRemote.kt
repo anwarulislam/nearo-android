@@ -31,6 +31,19 @@ internal object TvRemote {
     const val CHANNEL_UP = "channelUp"
     const val CHANNEL_DOWN = "channelDown"
 
+    const val PLAY_PAUSE = "playPause"
+    const val REWIND = "rewind"
+    const val FAST_FORWARD = "fastForward"
+    const val PREVIOUS = "previous"
+    const val NEXT = "next"
+    const val MUTE = "mute"
+
+    private val mediaKeys = mapOf(
+        PLAY_PAUSE to KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, REWIND to KeyEvent.KEYCODE_MEDIA_REWIND,
+        FAST_FORWARD to KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, PREVIOUS to KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+        NEXT to KeyEvent.KEYCODE_MEDIA_NEXT
+    )
+
     private fun launchers(context: Context): List<Pair<ResolveInfo, String>> {
         val pm = context.packageManager
         return listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER).flatMap { category ->
@@ -90,14 +103,24 @@ internal object TvRemote {
                     val code = if (action == CHANNEL_UP) KeyEvent.KEYCODE_CHANNEL_UP else KeyEvent.KEYCODE_CHANNEL_DOWN
                     service.sendTvKeyChord(TvKeyChord(code, 0))
                 }
-                VOLUME_UP, VOLUME_DOWN -> {
-                    val up = action == VOLUME_UP
-                    val code = if (up) KeyEvent.KEYCODE_VOLUME_UP else KeyEvent.KEYCODE_VOLUME_DOWN
+                in mediaKeys -> {
+                    val audio = service.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                    val down = KeyEvent(KeyEvent.ACTION_DOWN, mediaKeys.getValue(action))
+                    audio.dispatchMediaKeyEvent(down)
+                    audio.dispatchMediaKeyEvent(KeyEvent.changeAction(down, KeyEvent.ACTION_UP))
+                    true
+                }
+                VOLUME_UP, VOLUME_DOWN, MUTE -> {
+                    val (code, adjustment) = when (action) {
+                        VOLUME_UP -> KeyEvent.KEYCODE_VOLUME_UP to AudioManager.ADJUST_RAISE
+                        VOLUME_DOWN -> KeyEvent.KEYCODE_VOLUME_DOWN to AudioManager.ADJUST_LOWER
+                        else -> KeyEvent.KEYCODE_VOLUME_MUTE to AudioManager.ADJUST_TOGGLE_MUTE
+                    }
                     if (!service.sendTvKeyChord(TvKeyChord(code, 0))) {
                         val audio = service.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                         if (audio.isVolumeFixed) return response
                         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
-                            if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                            adjustment, AudioManager.FLAG_SHOW_UI)
                     }
                     true
                 }

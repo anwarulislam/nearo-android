@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import android.view.KeyEvent
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -49,7 +48,7 @@ import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.mousereceiver.TvRemote
 import org.kde.kdeconnect_tp.R
 
-private enum class Panel { Pad, Volume, Apps }
+private enum class Panel { Pad, More, Apps }
 
 @Composable
 internal fun TvRemoteControls(plugin: MousePadPlugin, sendKey: (Int) -> Unit) {
@@ -57,7 +56,7 @@ internal fun TvRemoteControls(plugin: MousePadPlugin, sendKey: (Int) -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val compact = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val size = if (compact) 150.dp else 192.dp
+    val height = if (compact) 150.dp else 210.dp
     val extended = plugin.device.supportsPacketType(TvRemote.REQUEST)
 
     fun action(command: String, pkg: String? = null) {
@@ -76,59 +75,79 @@ internal fun TvRemoteControls(plugin: MousePadPlugin, sendKey: (Int) -> Unit) {
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.widthIn(max = if (compact) 220.dp else 240.dp).weight(1f, fill = false)
-                .fillMaxWidth().height(size), contentAlignment = Alignment.Center) {
-                when (panel) {
-                    Panel.Pad -> DirectionPad(sendKey)
-                    Panel.Volume -> VolumePanel { action(it) }
-                    Panel.Apps -> AppsPanel(plugin) { pkg ->
-                        panel = Panel.Pad
-                        action(TvRemote.OPEN, pkg)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            val gap = 6.dp
+            val diameter = minOf(height, maxWidth * .52f)
+            val side = (maxWidth - diameter - gap * 2) / 2
+            val railWidth = if (compact) maxWidth * .23f else side
+            Row(Modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    when (panel) {
+                        Panel.Pad -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            MediaColumn(Modifier.weight(1f), transport = true, enabled = extended) { action(it) }
+                            Box(Modifier.size(diameter), contentAlignment = Alignment.Center) { DirectionPad(sendKey) }
+                        }
+                        Panel.More -> MorePanel { action(it) }
+                        Panel.Apps -> AppsPanel(plugin) { pkg ->
+                            panel = Panel.Pad
+                            action(TvRemote.OPEN, pkg)
+                        }
                     }
                 }
-            }
-            Spacer(Modifier.width(10.dp))
-            val back: @Composable () -> Unit = {
-                RailButton(R.string.bigscreen_back, R.drawable.ic_arrow_back_black_24dp, onClick = plugin::sendBack)
-            }
-            val volume: @Composable () -> Unit = {
-                RailButton(R.string.tv_remote_volume, R.drawable.ic_volume, panel == Panel.Volume, extended) {
-                    panel = if (panel == Panel.Volume) Panel.Pad else Panel.Volume
+                val rail = Modifier.width(railWidth).fillMaxHeight()
+                val keys = listOf(
+                    RemoteKey(R.string.bigscreen_back, R.drawable.ic_arrow_back_black_24dp, click = plugin::sendBack),
+                    RemoteKey(R.string.tv_remote_more, R.drawable.remote_more, panel == Panel.More, extended) {
+                        panel = if (panel == Panel.More) Panel.Pad else Panel.More
+                    },
+                    RemoteKey(R.string.bigscreen_home, R.drawable.ic_home_black_24dp, click = plugin::sendHome),
+                    RemoteKey(R.string.tv_remote_apps, R.drawable.remote_apps, panel == Panel.Apps, extended) {
+                        panel = if (panel == Panel.Apps) Panel.Pad else Panel.Apps
+                    }
+                )
+                Column(rail, verticalArrangement = Arrangement.spacedBy(gap)) {
+                    for (row in keys.chunked(if (compact) 2 else 1)) {
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            for (key in row) RemoteButton(key, Modifier.weight(1f))
+                        }
+                    }
                 }
-            }
-            val home: @Composable () -> Unit = {
-                RailButton(R.string.bigscreen_home, R.drawable.ic_home_black_24dp, onClick = plugin::sendHome)
-            }
-            val apps: @Composable () -> Unit = {
-                RailButton(R.string.tv_remote_apps, null, panel == Panel.Apps, extended) {
-                    panel = if (panel == Panel.Apps) Panel.Pad else Panel.Apps
-                }
-            }
-            if (compact) {
-                Column { back(); home() }
-                Column { volume(); apps() }
-            } else {
-                Column { back(); volume(); home(); apps() }
             }
         }
     }
 }
 
+private data class RemoteKey(val label: Int, val icon: Int, val selected: Boolean = false,
+    val enabled: Boolean = true, val click: () -> Unit)
+
 @Composable
-private fun RailButton(label: Int, icon: Int?, active: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+private fun RemoteButton(key: RemoteKey, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val name = stringResource(label)
-    Box(Modifier.size(62.dp, 48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center) {
-        Surface(shape = CircleShape, color = if (active) colors.secondaryContainer else colors.surface,
-            contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = .38f),
-            border = BorderStroke(1.dp, if (active) colors.secondary else colors.outlineVariant)) {
-            Box(Modifier.size(60.dp, 38.dp), contentAlignment = Alignment.Center) {
-                if (icon == null) Text(name, style = MaterialTheme.typography.labelMedium)
-                else Icon(painterResource(icon), name, Modifier.size(21.dp))
-            }
+    Surface(onClick = key.click, enabled = key.enabled, modifier = modifier.fillMaxSize(),
+        shape = if (key.selected) MaterialTheme.shapes.medium else MaterialTheme.shapes.extraLarge,
+        color = if (key.selected) colors.primary else colors.surfaceContainerHigh,
+        contentColor = if (key.selected) colors.onPrimary else colors.onSurfaceVariant) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(painterResource(key.icon), stringResource(key.label), Modifier.size(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun MediaColumn(modifier: Modifier, transport: Boolean, enabled: Boolean = true, send: (String) -> Unit) {
+    val keys = if (transport) listOf(
+        Triple(R.string.tv_remote_rewind, R.drawable.ic_rewind_black, TvRemote.REWIND),
+        Triple(R.string.tv_remote_play_pause, R.drawable.remote_play_pause, TvRemote.PLAY_PAUSE),
+        Triple(R.string.tv_remote_fast_forward, R.drawable.ic_fast_forward_black, TvRemote.FAST_FORWARD)
+    ) else listOf(
+        Triple(R.string.tv_remote_previous, R.drawable.ic_previous_black, TvRemote.PREVIOUS),
+        Triple(R.string.tv_remote_mute, R.drawable.ic_volume_mute, TvRemote.MUTE),
+        Triple(R.string.tv_remote_next, R.drawable.ic_next_black, TvRemote.NEXT)
+    )
+    Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for ((label, icon, command) in keys) {
+            RemoteButton(RemoteKey(label, icon, enabled = enabled) { send(command) }, Modifier.weight(1f))
         }
     }
 }
@@ -167,32 +186,34 @@ private fun DirectionPad(send: (Int) -> Unit) {
 }
 
 @Composable
-private fun VolumePanel(send: (String) -> Unit) {
-    Row(Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainer),
-        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        Rocker(R.string.tv_remote_volume, R.string.tv_remote_volume_up, R.string.tv_remote_volume_down,
-            { send(TvRemote.VOLUME_UP) }, { send(TvRemote.VOLUME_DOWN) })
-        Rocker(R.string.tv_remote_channel, R.string.tv_remote_channel_up, R.string.tv_remote_channel_down,
+private fun MorePanel(send: (String) -> Unit) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Rocker(Modifier.weight(1f), R.string.tv_remote_channel, R.string.tv_remote_channel_up, R.string.tv_remote_channel_down,
             { send(TvRemote.CHANNEL_UP) }, { send(TvRemote.CHANNEL_DOWN) })
+        MediaColumn(Modifier.weight(1f), transport = false, send = send)
+        Rocker(Modifier.weight(1f), R.string.tv_remote_volume, R.string.tv_remote_volume_up, R.string.tv_remote_volume_down,
+            { send(TvRemote.VOLUME_UP) }, { send(TvRemote.VOLUME_DOWN) })
     }
 }
 
 @Composable
-private fun Rocker(label: Int, up: Int, down: Int, onUp: () -> Unit, onDown: () -> Unit) {
-    Column(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+private fun Rocker(modifier: Modifier, label: Int, up: Int, down: Int, onUp: () -> Unit, onDown: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.fillMaxHeight().clip(MaterialTheme.shapes.extraLarge).background(colors.primaryContainer),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        RockerKey("+", up, onUp)
-        Text(stringResource(label), color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.labelMedium)
-        RockerKey("−", down, onDown)
+        RockerKey(Modifier.weight(1f), "+", up, onUp)
+        Text(stringResource(label), color = colors.onPrimaryContainer, style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center)
+        RockerKey(Modifier.weight(1f), "−", down, onDown)
     }
 }
 
 @Composable
-private fun RockerKey(text: String, label: Int, onClick: () -> Unit) {
+private fun RockerKey(modifier: Modifier, text: String, label: Int, onClick: () -> Unit) {
     val description = stringResource(label)
-    Box(Modifier.size(76.dp, 48.dp).clickable(role = Role.Button, onClick = onClick)
+    Box(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Text(text, color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.headlineSmall)
+        Text(text, color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.headlineSmall)
     }
 }
 
@@ -225,7 +246,7 @@ private fun AppsPanel(plugin: MousePadPlugin, open: (String) -> Unit) {
         if (reply == null || !reply.getBoolean("ok")) failed = true
         else apps = withContext(Dispatchers.Default) { reply.apps() }
     }
-    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer),
+    BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer),
         contentAlignment = Alignment.Center) {
         val items = apps
         when {
@@ -236,15 +257,16 @@ private fun AppsPanel(plugin: MousePadPlugin, open: (String) -> Unit) {
             items == null -> CircularProgressIndicator(Modifier.size(28.dp))
             items.isEmpty() -> Text(stringResource(R.string.tv_remote_empty))
             else -> {
-                val pages = remember(items) { items.chunked(6) }
+                val columns = ((maxWidth - 8.dp) / 74.dp).toInt().coerceAtLeast(2)
+                val pages = remember(items, columns) { items.chunked(columns * 2) }
                 val pager = rememberPagerState { pages.size }
                 Column(Modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     HorizontalPager(pager, modifier = Modifier.fillMaxWidth().weight(1f)) { page ->
                         Column(Modifier.fillMaxSize()) {
                             repeat(2) { row ->
                                 Row(Modifier.weight(1f)) {
-                                    repeat(3) { col ->
-                                        val app = pages[page].getOrNull(row * 3 + col)
+                                    repeat(columns) { col ->
+                                        val app = pages[page].getOrNull(row * columns + col)
                                         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                                             if (app != null) AppTile(app) { open(app.pkg) }
                                         }
@@ -265,9 +287,13 @@ private fun AppsPanel(plugin: MousePadPlugin, open: (String) -> Unit) {
 private fun AppTile(app: TvApp, onClick: () -> Unit) {
     Column(Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        if (app.icon != null) Image(app.icon, null, Modifier.size(28.dp))
-        else Text(app.name.take(1), style = MaterialTheme.typography.titleMedium)
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center) {
+            if (app.icon != null) Image(app.icon, null, Modifier.fillMaxSize())
+            else Text(app.name.take(1), color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.height(3.dp))
         Text(app.name, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
-            maxLines = 2, overflow = TextOverflow.Ellipsis)
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

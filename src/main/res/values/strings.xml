@@ -732,4 +732,14 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="tv_remote_channel_unavailable">Channel control needs Shizuku on the TV.</string>
     <string name="tv_remote_empty">No launchable apps found.</string>
     <string name="tv_remote_page">Page %1$d of %2$d</string>
+    <string name="remote_gyro">Gyro</string>
+    <string name="remote_show_scroller">Show scroll strip</string>
+    <string name="remote_show_scroller_key" translatable="false">remote_show_scroll_strip</string>
+    <string name="tv_remote_more">More controls</string>
+    <string name="tv_remote_play_pause">Play or pause</string>
+    <string name="tv_remote_rewind">Rewind</string>
+    <string name="tv_remote_fast_forward">Fast forward</string>
+    <string name="tv_remote_previous">Previous track</string>
+    <string name="tv_remote_next">Next track</string>
+    <string name="tv_remote_mute">Mute or unmute</string>
 </resources>

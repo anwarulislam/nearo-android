@@ -59,7 +59,6 @@ class MousePadActivity :
     private var displayDpiMultiplier: Float = 1.0f
     private var scrollDirection: Int = 1
     private var scrollCoefficient: Double = 1.0
-    private var allowGyro: Boolean = false
     private var gyroEnabled: Boolean = false
     private var doubleTapDragEnabled: Boolean = false
     private var gyroscopeSensitivity: Int = 100
@@ -155,6 +154,9 @@ class MousePadActivity :
         mDetector.setOnDoubleTapListener(this)
         mSensorManager = getSystemService<SensorManager>()
 
+        binding.gyroToggle.setOnClickListener {
+            plugin.preferences.edit().putBoolean(getString(R.string.gyro_mouse_enabled), binding.gyroToggle.isChecked).apply()
+        }
         binding.scrollRail.sendScroll = { dy -> sendScroll(0.0, scrollDirection * dy) }
         if (plugin.device.deviceType == DeviceType.TV) {
             binding.tvControls.setContent {
@@ -203,12 +205,7 @@ class MousePadActivity :
         }
         applyPrefs()
 
-        if (allowGyro && !gyroEnabled) {
-            mSensorManager?.let {
-                it.registerListener(this, it.getDefaultSensor(Sensor.TYPE_GYROSCOPE), SensorManager.SENSOR_DELAY_GAME)
-            }
-            gyroEnabled = true
-        }
+        updateGyro(true)
 
         invalidateOptionsMenu()
 
@@ -251,19 +248,8 @@ class MousePadActivity :
         }
         pendingShowKeyboard = false
         clearShortcutKeys()
-        if (gyroEnabled) {
-            mSensorManager?.unregisterListener(this)
-            gyroEnabled = false
-        }
+        if (::plugin.isInitialized) updateGyro(false)
         super.onPause()
-    }
-
-    override fun onStop() {
-        if (gyroEnabled) {
-            mSensorManager?.unregisterListener(this)
-            gyroEnabled = false
-        }
-        super.onStop()
     }
 
     override fun onDestroy() {
@@ -506,7 +492,11 @@ class MousePadActivity :
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-        prefsApplied = false
+        if (key == getString(R.string.gyro_mouse_enabled)) {
+            updateGyro(watchingTextFocus)
+        } else {
+            prefsApplied = false
+        }
     }
 
     override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
@@ -623,10 +613,8 @@ class MousePadActivity :
 
         binding.scrollRail.sensitivity = scrollCoefficient
 
-        allowGyro = isGyroSensorAvailable() && p.getBoolean(getString(R.string.gyro_mouse_enabled), false)
-        if (allowGyro) {
-            gyroscopeSensitivity = p.getInt(getString(R.string.gyro_mouse_sensitivity), 100)
-        }
+        binding.scrollRail.visibility = if (p.getBoolean(getString(R.string.remote_show_scroller_key), true)) View.VISIBLE else View.GONE
+        gyroscopeSensitivity = p.getInt(getString(R.string.gyro_mouse_sensitivity), 100)
 
         val singleTapSetting = p.getString(
             getString(R.string.mousepad_single_tap_key),
@@ -700,8 +688,18 @@ class MousePadActivity :
         binding.mouseButtons.visibility = if (!tv && showMouse && !compact) View.VISIBLE else View.GONE
     }
 
-    private fun isGyroSensorAvailable(): Boolean {
-        return mSensorManager?.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null
+    private fun updateGyro(active: Boolean) {
+        val manager = mSensorManager
+        val sensor = manager?.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        val enabled = plugin.preferences.getBoolean(getString(R.string.gyro_mouse_enabled), false)
+        binding.gyroToggle.visibility = if (sensor == null) View.GONE else View.VISIBLE
+        binding.gyroToggle.isChecked = enabled
+        if (active && enabled && sensor != null) {
+            if (!gyroEnabled) gyroEnabled = manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
+        } else if (gyroEnabled) {
+            manager?.unregisterListener(this)
+            gyroEnabled = false
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
