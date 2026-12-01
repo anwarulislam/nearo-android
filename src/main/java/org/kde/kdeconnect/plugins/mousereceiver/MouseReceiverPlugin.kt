@@ -38,6 +38,7 @@ class MouseReceiverPlugin : Plugin() {
             .create()
 
     override fun onPacketReceived(np: NetworkPacket): Boolean {
+        if (np.has("nearoWatchTextFocus")) return false
         if (getMousePadPacketType(np) != MousePadPacketType.Mouse) {
             return false // This packet will be handled by the remotekeyboard instead, silently ignore
         }

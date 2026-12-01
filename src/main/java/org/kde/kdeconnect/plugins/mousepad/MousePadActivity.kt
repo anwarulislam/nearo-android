@@ -27,6 +27,7 @@ import androidx.core.content.getSystemService
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import org.kde.kdeconnect.DeviceType
 import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.base.BaseActivity
 import org.kde.kdeconnect.ui.PluginSettingsActivity
@@ -154,6 +155,16 @@ class MousePadActivity :
         mSensorManager = getSystemService<SensorManager>()
 
         binding.scrollRail.sendScroll = { dy -> sendScroll(0.0, scrollDirection * dy) }
+        binding.tvBack.setOnClickListener { plugin.sendBack() }
+        binding.tvHome.setOnClickListener { plugin.sendHome() }
+        binding.tvKeyboard.setOnClickListener { toggleKeyboard() }
+        mapOf(
+            binding.tvLeft to KeyEvent.KEYCODE_DPAD_LEFT, binding.tvRight to KeyEvent.KEYCODE_DPAD_RIGHT,
+            binding.tvUp to KeyEvent.KEYCODE_DPAD_UP, binding.tvDown to KeyEvent.KEYCODE_DPAD_DOWN,
+            binding.tvSelect to KeyEvent.KEYCODE_ENTER
+        ).forEach { (button, key) ->
+            button.setOnClickListener { keyListenerView.sendSpecialKey(key) }
+        }
         binding.spacePrevious.setOnClickListener { sendSpaceShortcut(KeyEvent.KEYCODE_DPAD_LEFT) }
         binding.spaceOverview.setOnClickListener { sendSpaceShortcut(KeyEvent.KEYCODE_DPAD_UP) }
         binding.spaceNext.setOnClickListener { sendSpaceShortcut(KeyEvent.KEYCODE_DPAD_RIGHT) }
@@ -188,6 +199,10 @@ class MousePadActivity :
     }
 
     override fun onResume() {
+        if (!::plugin.isInitialized) {
+            super.onResume()
+            return
+        }
         applyPrefs()
 
         if (allowGyro && !gyroEnabled) {
@@ -200,8 +215,9 @@ class MousePadActivity :
         invalidateOptionsMenu()
 
         super.onResume()
-        if (!::plugin.isInitialized) return
         watchingTextFocus = true
+        plugin.onRemoteControlsChanged = ::updateMouseControls
+        updateMouseControls()
         plugin.startTextFocus { token ->
             if (token == lastTextFocusToken) return@startTextFocus
             lastTextFocusToken = token
@@ -231,7 +247,10 @@ class MousePadActivity :
 
     override fun onPause() {
         watchingTextFocus = false
-        if (::plugin.isInitialized) plugin.stopTextFocus()
+        if (::plugin.isInitialized) {
+            plugin.onRemoteControlsChanged = null
+            plugin.stopTextFocus()
+        }
         pendingShowKeyboard = false
         clearShortcutKeys()
         if (gyroEnabled) {
@@ -265,8 +284,8 @@ class MousePadActivity :
 
         val mouseButtonsEnabled = plugin.preferences.getBoolean(getString(R.string.mousepad_mouse_buttons_enabled_pref), true)
 
-        menu.findItem(R.id.menu_right_click).isVisible = !mouseButtonsEnabled
-        menu.findItem(R.id.menu_middle_click).isVisible = !mouseButtonsEnabled
+        menu.findItem(R.id.menu_right_click).isVisible = plugin.device.deviceType != DeviceType.TV && !mouseButtonsEnabled
+        menu.findItem(R.id.menu_middle_click).isVisible = plugin.device.deviceType != DeviceType.TV && !mouseButtonsEnabled
         return true
     }
 
@@ -675,10 +694,12 @@ class MousePadActivity :
 
     private fun updateMouseControls() {
         val compact = keyboardShown && resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        binding.spacesHeading.visibility = if (compact) View.GONE else View.VISIBLE
+        val tv = plugin.device.deviceType == DeviceType.TV
+        binding.tvControls.visibility = if (tv && !compact) View.VISIBLE else View.GONE
+        binding.spacesHeading.visibility = if (plugin.hasMacSpaces && !compact) View.VISIBLE else View.GONE
         binding.spacesButtons.visibility = binding.spacesHeading.visibility
         val showMouse = plugin.preferences.getBoolean(getString(R.string.mousepad_mouse_buttons_enabled_pref), true)
-        binding.mouseButtons.visibility = if (showMouse && !compact) View.VISIBLE else View.GONE
+        binding.mouseButtons.visibility = if (!tv && showMouse && !compact) View.VISIBLE else View.GONE
     }
 
     private fun isGyroSensorAvailable(): Boolean {

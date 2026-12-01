@@ -16,7 +16,7 @@ import rikka.shizuku.Shizuku
 internal class TvTapConnection(private val service: AccessibilityService) : ServiceConnection {
     private val main = Handler(Looper.getMainLooper())
     private val args = Shizuku.UserServiceArgs(ComponentName(service, TvTapService::class.java))
-        .processNameSuffix("tv_tap").daemon(false).version(1)
+        .processNameSuffix("tv_tap").daemon(false).version(2)
     @Volatile private var remote: ITvTapService? = null
     private var closed = false
     private var lastBind = -5000L
@@ -46,6 +46,18 @@ internal class TvTapConnection(private val service: AccessibilityService) : Serv
             Shizuku.bindUserService(args, this)
         } catch (e: RuntimeException) {
             Log.w("NearoTvTap", "Tap service unavailable", e)
+        }
+    }
+
+    fun keyChord(keyCode: Int, meta: Int): Boolean {
+        val ready = remote ?: return false
+        return try {
+            ready.keyChord(keyCode, meta)
+            true
+        } catch (e: RemoteException) {
+            remote = null
+            main.post { bindIfAuthorized() }
+            false
         }
     }
 

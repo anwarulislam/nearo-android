@@ -8,6 +8,7 @@ package org.kde.kdeconnect
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.accessibilityservice.InputMethod
 import android.accessibilityservice.GestureDescription.StrokeDescription
 import android.content.res.Configuration
 import android.graphics.Path
@@ -20,6 +21,7 @@ import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Gravity
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
@@ -30,6 +32,8 @@ import android.widget.ImageView
 import androidx.annotation.RequiresApi
 import androidx.core.content.getSystemService
 import androidx.core.math.MathUtils.clamp
+import org.kde.kdeconnect.plugins.remotekeyboard.TvKeyChord
+import org.kde.kdeconnect.plugins.remotekeyboard.TvTextFocus
 import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.plugins.mousereceiver.TvTapProvider
 import org.kde.kdeconnect.plugins.mousereceiver.TvTapConnection
@@ -48,6 +52,8 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
 
     private lateinit var windowManager : WindowManager
 
+    internal var tvTextFocus: TvTextFocus? = null
+        private set
     private var tvTaps: TvTapConnection? = null
     private var cursorView : View? = null
     private val cursorLayout = LayoutParams(
@@ -114,6 +120,12 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
         y = displayMetrics.heightPixels / 2
 
         updateScreenBounds()
+        if (DeviceHelper.isTv) {
+            tvTextFocus = TvTextFocus(this)
+            serviceInfo = serviceInfo.apply {
+                eventTypes = eventTypes or AccessibilityEvent.TYPE_VIEW_FOCUSED
+            }
+        }
         if (TvTapProvider.isSupported(this)) {
             tvTaps = TvTapConnection(this)
         }
@@ -265,6 +277,8 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
         return dispatchGesture(builder.build(), null, null)
     }
 
+    internal fun sendTvKeyChord(chord: TvKeyChord): Boolean = tvTaps?.keyChord(chord.keyCode, chord.meta) == true
+
     fun scroll(dx: Int, dy: Int): Boolean {
         val horizontal = DeviceHelper.isTv && abs(dx) > abs(dy)
         val delta = if (horizontal) dx else dy
@@ -341,6 +355,8 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        tvTextFocus?.close()
+        tvTextFocus = null
         tvTaps?.close()
         tvTaps = null
         if (instance === this) {
@@ -354,7 +370,25 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    override fun onAccessibilityEvent(ignored: AccessibilityEvent?) { }
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    override fun onCreateInputMethod(): InputMethod {
+        if (!DeviceHelper.isTv) return super.onCreateInputMethod()
+        return object : InputMethod(this) {
+            override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+                super.onStartInput(attribute, restarting)
+                tvTextFocus?.changed()
+            }
+
+            override fun onFinishInput() {
+                super.onFinishInput()
+                tvTextFocus?.changed()
+            }
+        }
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        tvTextFocus?.changed()
+    }
 
     override fun onInterrupt() { }
 

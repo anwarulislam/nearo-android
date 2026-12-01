@@ -20,6 +20,8 @@ import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.core.content.getSystemService
 import androidx.fragment.app.DialogFragment
+import org.kde.kdeconnect.helpers.DeviceHelper
+import org.kde.kdeconnect.plugins.remotekeyboard.TvKeyChord
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory
@@ -189,6 +191,17 @@ class RemoteKeyboardIMEPlugin : Plugin(), SharedPreferences.OnSharedPreferenceCh
     }
 
     private fun handleEvent(np: NetworkPacket): Boolean {
+        if (DeviceHelper.isTv) {
+            // The accessibility receiver owns the TV Home button even while this IME is visible.
+            if (np.getInt("specialKey", 0) == 20 && np.getBoolean("super")) return false
+            val meta = TvKeyChord.modifiers(np)
+            if (meta != 0) {
+                val connection = RemoteKeyboardService.instance?.currentInputConnection ?: return false
+                val chord = TvKeyChord.from(np, meta, editing = true) ?: return false
+                chord.send { connection.sendKeyEvent(it) }
+                return true
+            }
+        }
         if (np.has("specialKey") && isValidSpecialKey(np.getInt("specialKey"))) {
             return handleSpecialKey(
                 np.getInt("specialKey"),

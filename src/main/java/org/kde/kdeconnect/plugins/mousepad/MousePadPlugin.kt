@@ -25,6 +25,9 @@ class MousePadPlugin : Plugin() {
         private set
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    var hasMacSpaces = false
+        private set
+    var onRemoteControlsChanged: (() -> Unit)? = null
     private var supportsFocus = false
     private var sessionId = ""
     private var focusListener: ((String) -> Unit)? = null
@@ -42,7 +45,7 @@ class MousePadPlugin : Plugin() {
     }
 
     private fun requestFocusUpdates(enabled: Boolean) {
-        if (!supportsFocus || sessionId.isEmpty() || !device.isReachable) return
+        if ((!supportsFocus && device.deviceType != DeviceType.TV) || sessionId.isEmpty() || !device.isReachable) return
         val request = NetworkPacket(PACKET_TYPE_MOUSEPAD_REQUEST)
         request["nearoWatchTextFocus"] = enabled
         request["nearoSession"] = sessionId
@@ -51,16 +54,30 @@ class MousePadPlugin : Plugin() {
 
     override fun onPacketReceived(np: NetworkPacket): Boolean {
         mainHandler.post {
+            if (np.has("state")) isKeyboardEnabled = np.getBoolean("state", true)
             if (np.has("nearoFocusSupport")) {
                 supportsFocus = np.getBoolean("nearoFocusSupport", false)
-                if (focusListener != null) requestFocusUpdates(true)
+                // The original Nearo Mac receiver announced only its focus extension.
+                // New receivers identify their platform in the same handshake.
+                val computer = device.deviceType == DeviceType.LAPTOP || device.deviceType == DeviceType.DESKTOP
+                val platform = np.getString("nearoInputPlatform", "")
+                hasMacSpaces = computer && (platform == "macos" || (platform.isEmpty() && supportsFocus))
+                onRemoteControlsChanged?.invoke()
+                if (focusListener != null && supportsFocus) requestFocusUpdates(true)
             }
             if (np.has("nearoFocusToken") && np.getString("nearoSession", "") == sessionId && isKeyboardEnabled) {
                 focusListener?.invoke(np.getString("nearoFocusToken", ""))
             }
         }
-        this.isKeyboardEnabled = np.getBoolean("state", true)
         return true
+    }
+
+    override fun onDestroy() {
+        mainHandler.post {
+            hasMacSpaces = false
+            supportsFocus = false
+            onRemoteControlsChanged?.invoke()
+        }
     }
 
     override val displayName: String

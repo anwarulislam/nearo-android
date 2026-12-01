@@ -47,9 +47,11 @@ class KeyListenerView(
         sendKeyPressPacket(packet, applyModifiers = Character.codePointCount(chars, 0, chars.length) == 1)
     }
 
-    fun sendEscape() {
+    fun sendEscape() = sendSpecialKey(KeyEvent.KEYCODE_ESCAPE)
+
+    fun sendSpecialKey(keyCode: Int) {
         val packet = NetworkPacket(MousePadPlugin.PACKET_TYPE_MOUSEPAD_REQUEST)
-        packet["specialKey"] = SpecialKeysMap.get(KeyEvent.KEYCODE_ESCAPE)
+        packet["specialKey"] = SpecialKeysMap.get(keyCode)
         sendKeyPressPacket(packet)
     }
 
