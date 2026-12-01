@@ -32,6 +32,7 @@ reactiveStreams = "1.0.4"
 recyclerview = "1.4.0"
 robolectric = "4.17"
 rxjava = "2.2.21"
+shizuku = "13.1.5"
 slf4j = "2.0.20"
 slf4j-handroid = "2.0.20"
 sshdCore = "2.20.1"
@@ -84,6 +85,8 @@ reactive-streams = { module = "org.reactivestreams:reactive-streams", version.re
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 rxjava = { module = "io.reactivex.rxjava2:rxjava", version.ref = "rxjava" }
 univocity-parsers = { module = "com.univocity:univocity-parsers", version.ref = "univocityParsers" }
+shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
+shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
 slf4j-handroid = { module = "com.gitlab.mvysny.slf4j:slf4j-handroid", version.ref = "slf4j-handroid" }

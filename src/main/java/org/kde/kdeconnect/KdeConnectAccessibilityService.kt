@@ -9,6 +9,7 @@ package org.kde.kdeconnect
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.accessibilityservice.GestureDescription.StrokeDescription
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Path
 import android.graphics.PixelFormat
@@ -31,6 +32,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.getSystemService
 import androidx.core.math.MathUtils.clamp
 import org.kde.kdeconnect.helpers.DeviceHelper
+import org.kde.kdeconnect.plugins.mousereceiver.TvTapConnection
 import org.kde.kdeconnect.plugins.inputdevicesreceiver.InputDevicesReceiverPlugin.Cursor
 import org.kde.kdeconnect_tp.R
 import java.util.ArrayDeque
@@ -46,6 +48,7 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
 
     private lateinit var windowManager : WindowManager
 
+    private var tvTaps: TvTapConnection? = null
     private var cursorView : View? = null
     private val cursorLayout = LayoutParams(
         LayoutParams.WRAP_CONTENT,
@@ -111,6 +114,9 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
         y = displayMetrics.heightPixels / 2
 
         updateScreenBounds()
+        if (DeviceHelper.isTv && !packageManager.hasSystemFeature(PackageManager.FEATURE_FAKETOUCH)) {
+            tvTaps = TvTapConnection(this)
+        }
         instance = this
         KdeConnect.getInstance().reloadAllDevicePlugins()
     }
@@ -190,6 +196,9 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
     @RequiresApi(api = Build.VERSION_CODES.N)
     fun click(x: Int, y: Int): Boolean {
         if (DeviceHelper.isTv && performTvActionAt(x, y, AccessibilityAction.ACTION_CLICK)) return true
+        val taps = tvTaps
+        if (taps != null && taps.tap(x.coerceIn(0, (screenWidth - 1).coerceAtLeast(0)),
+                y.coerceIn(0, (screenHeight - 1).coerceAtLeast(0)))) return true
         return dispatchGesture(createClick(x, y, ViewConfiguration.getTapTimeout()), null, null)
     }
 
@@ -331,6 +340,8 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        tvTaps?.close()
+        tvTaps = null
         if (instance === this) {
             instance = null
             KdeConnect.getInstance().reloadAllDevicePlugins()

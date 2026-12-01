@@ -14,9 +14,11 @@ import io.mockk.verify
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.kde.kdeconnect.plugins.mousereceiver.TvTapConnection
 import org.kde.kdeconnect.plugins.remotekeyboard.RemoteKeyboardPlugin
 import org.kde.kdeconnect.plugins.remotekeyboard.SpecialKeys
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "television")
@@ -52,6 +54,21 @@ class TvPointerTest {
         assertTrue(service.click(130, 50))
         verify(exactly = 1) { right.performAction(click.id) }
         verify(exactly = 0) { left.performAction(any()) }
+    }
+
+    @Test
+    fun surfaceWithoutButtonsSendsTheCursorCoordinatesToTheTvHelper() {
+        val helper = mockk<TvTapConnection>()
+        ReflectionHelpers.setField(service, "tvTaps", helper)
+        ReflectionHelpers.setField(service, "screenWidth", 1920)
+        ReflectionHelpers.setField(service, "screenHeight", 1080)
+        every { service.rootInActiveWindow } returns node(Rect(0, 0, 1920, 1080))
+        every { helper.tap(any(), any()) } returns true
+
+        assertTrue(service.click(505, 102))
+        assertTrue(service.click(1920, 1080))
+        verify(exactly = 1) { helper.tap(505, 102) }
+        verify(exactly = 1) { helper.tap(1919, 1079) }
     }
 
     @Test
