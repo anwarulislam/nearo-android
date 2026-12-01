@@ -75,6 +75,9 @@ class SettingsFragment : MaterialSettingsFragment() {
             themePref(context) to R.drawable.ic_settings_24dp,
             persistentNotificationPref(context) to R.drawable.ic_baseline_info_24
         )
+        if (DeviceHelper.isTv) {
+            section(R.string.tv_remote_settings, TvRemotePermissionPreference(context) to R.drawable.tv_remote_24px)
+        }
         section(R.string.settings_connections,
             trustedNetworkPref(context) to R.drawable.ic_wifi,
             devicesByIpPref(context) to R.drawable.ic_device_desktop_32dp,

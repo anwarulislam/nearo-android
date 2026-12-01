@@ -20,14 +20,13 @@ import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.plugins.mousereceiver.TvTapProvider
 import org.kde.kdeconnect.plugins.remotekeyboard.RemoteKeyboardPlugin
 import org.kde.kdeconnect.plugins.remotekeyboard.SpecialKeys
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 class TouchscreenPointerTest {
     private fun assertTouchscreenClick() {
         assertFalse(DeviceHelper.isTv)
-        assertFalse(TvTapProvider.isSupported(RuntimeEnvironment.getApplication()))
+        assertFalse(TvTapProvider().onCreate())
         val service = spyk(KdeConnectAccessibilityService())
         val gesture = slot<GestureDescription>()
         every { service.dispatchGesture(capture(gesture), null, null) } returns true

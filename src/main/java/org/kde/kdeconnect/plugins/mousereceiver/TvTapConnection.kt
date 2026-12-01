@@ -11,9 +11,18 @@ import android.os.Looper
 import android.os.RemoteException
 import android.os.SystemClock
 import android.util.Log
+import org.kde.kdeconnect.helpers.DeviceHelper
 import rikka.shizuku.Shizuku
 
-internal class TvTapConnection(private val service: AccessibilityService) : ServiceConnection {
+internal const val TV_REMOTE_PERMISSION_REQUEST = 7421
+
+internal class TvTapConnection private constructor(private val service: AccessibilityService) : ServiceConnection {
+    companion object {
+        fun forDevice(service: AccessibilityService): TvTapConnection? =
+            if (DeviceHelper.isTv) TvTapConnection(service) else null
+    }
+
+    private val nativePointer = service.packageManager.hasSystemFeature(PackageManager.FEATURE_FAKETOUCH)
     private val main = Handler(Looper.getMainLooper())
     private val args = Shizuku.UserServiceArgs(ComponentName(service, TvTapService::class.java))
         .processNameSuffix("tv_tap").daemon(false).version(2)
@@ -28,7 +37,12 @@ internal class TvTapConnection(private val service: AccessibilityService) : Serv
         lastBind = -5000L
     }
 
+    private val permissionResult = Shizuku.OnRequestPermissionResultListener { request, result ->
+        if (request == TV_REMOTE_PERMISSION_REQUEST && result == PackageManager.PERMISSION_GRANTED) bindIfAuthorized()
+    }
+
     init {
+        Shizuku.addRequestPermissionResultListener(permissionResult)
         Shizuku.addBinderDeadListener(died)
         Shizuku.addBinderReceivedListenerSticky(received)
     }
@@ -50,7 +64,10 @@ internal class TvTapConnection(private val service: AccessibilityService) : Serv
     }
 
     fun keyChord(keyCode: Int, meta: Int): Boolean {
-        val ready = remote ?: return false
+        val ready = remote ?: run {
+            main.post { bindIfAuthorized() }
+            return false
+        }
         return try {
             ready.keyChord(keyCode, meta)
             true
@@ -62,6 +79,7 @@ internal class TvTapConnection(private val service: AccessibilityService) : Serv
     }
 
     fun tap(x: Int, y: Int): Boolean {
+        if (nativePointer) return false // Let the accessibility service dispatch a native gesture.
         val ready = remote
         if (ready != null) {
             try {
@@ -110,6 +128,7 @@ internal class TvTapConnection(private val service: AccessibilityService) : Serv
         closed = true
         pending = null
         main.removeCallbacksAndMessages(null)
+        Shizuku.removeRequestPermissionResultListener(permissionResult)
         Shizuku.removeBinderReceivedListener(received)
         Shizuku.removeBinderDeadListener(died)
         if (lastBind >= 0 && Shizuku.pingBinder()) {

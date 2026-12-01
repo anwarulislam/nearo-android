@@ -35,7 +35,6 @@ import androidx.core.math.MathUtils.clamp
 import org.kde.kdeconnect.plugins.remotekeyboard.TvKeyChord
 import org.kde.kdeconnect.plugins.remotekeyboard.TvTextFocus
 import org.kde.kdeconnect.helpers.DeviceHelper
-import org.kde.kdeconnect.plugins.mousereceiver.TvTapProvider
 import org.kde.kdeconnect.plugins.mousereceiver.TvTapConnection
 import org.kde.kdeconnect.plugins.inputdevicesreceiver.InputDevicesReceiverPlugin.Cursor
 import org.kde.kdeconnect_tp.R
@@ -126,9 +125,7 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
                 eventTypes = eventTypes or AccessibilityEvent.TYPE_VIEW_FOCUSED
             }
         }
-        if (TvTapProvider.isSupported(this)) {
-            tvTaps = TvTapConnection(this)
-        }
+        tvTaps = TvTapConnection.forDevice(this)
         instance = this
         KdeConnect.getInstance().reloadAllDevicePlugins()
     }

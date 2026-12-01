@@ -244,7 +244,12 @@ class MousePadPlugin : Plugin() {
 
     fun sendBack() {
         val np = NetworkPacket(PACKET_TYPE_MOUSEPAD_REQUEST)
-        np["specialKey"] = KeyListenerView.SpecialKeysMap.get(KeyEvent.KEYCODE_ESCAPE)
+        if (device.deviceType == DeviceType.TV && device.deviceInfo.incomingCapabilities?.contains(TvRemote.REQUEST) == true) {
+            // Android's mouse receiver owns system Back, including while an IME is open.
+            np["backclick"] = true
+        } else {
+            np["specialKey"] = KeyListenerView.SpecialKeysMap.get(KeyEvent.KEYCODE_ESCAPE)
+        }
         device.sendPacket(np)
     }
 

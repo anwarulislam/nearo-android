@@ -14,7 +14,9 @@ internal class TvTextFocus(private val service: AccessibilityService) {
     private data class Watch(val session: String, val send: (String) -> Unit)
     private val watchers = mutableMapOf<RemoteKeyboardPlugin, Watch>()
     private val main = Handler(Looper.getMainLooper())
-    private var field: Any? = null
+    // Keep only identity between sessions. A node snapshot can contain the text being edited.
+    private data class Field(val window: Int, val owner: String?, val node: Int? = null, val editorId: Int? = null)
+    private var field: Field? = null
     private var token = ""
     private var scheduled = false
     private val refresh = Runnable {
@@ -31,7 +33,6 @@ internal class TvTextFocus(private val service: AccessibilityService) {
 
     fun remove(peer: RemoteKeyboardPlugin, session: String? = null) = main.post {
         if (session == null || watchers[peer]?.session == session) watchers.remove(peer)
-        if (watchers.isEmpty()) { field = null; token = "" }
     }
 
     fun changed() {
@@ -45,9 +46,9 @@ internal class TvTextFocus(private val service: AccessibilityService) {
         val node = root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
         val editor = if (Build.VERSION.SDK_INT >= 34) service.inputMethod?.currentInputEditorInfo else null
         val current = when {
-            node?.isEditable == true -> node
+            node?.isEditable == true -> Field(node.windowId, node.packageName?.toString(), node = node.hashCode())
             editor != null && root != null && editor.packageName == root.packageName?.toString() &&
-                editor.inputType != InputType.TYPE_NULL -> editor.packageName to editor.fieldId
+                editor.inputType != InputType.TYPE_NULL -> Field(root.windowId, editor.packageName, editorId = editor.fieldId)
             else -> null
         }
         if (current == field) return false
