@@ -8,6 +8,10 @@ KDE Connect provides the underlying pairing and encrypted communication, file an
 
 Download `Nearo.apk` on a device running Android 7.0 or newer. Open Nearo on Android and Nearo or KDE Connect on the other device. Select the other device under **Devices** and accept the pairing request. [Download the Android APK](https://github.com/anwarulislam/nearo-android/releases/latest)
 
+## Connect to a Mac
+
+[Pair your phone with Nearo on macOS](https://anwar.bd/nearo/connect-android-to-mac/). Once connected, [send a file from Android to your Mac](https://anwar.bd/nearo/transfer-files-mac-android-wifi/#android-to-mac) or [receive a file from your Mac](https://anwar.bd/nearo/transfer-files-mac-android-wifi/#mac-to-android).
+
 ## Development
 
 Build a debug APK with JDK 21 and the Android SDK installed.
