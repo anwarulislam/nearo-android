@@ -3,12 +3,16 @@
 set -eu
 cd "$(dirname "$0")/.."
 apk="${1:?Pass the Play-signed universal APK path}"
-cert="${PLAY_SIGNING_SHA256:?Use the app signing certificate SHA-256 from Play Console}"
-expected=$(printf '%s' "$cert" | tr -d ':' | tr 'A-F' 'a-f')
-actual=$(apksigner verify --print-certs "$apk")
-fingerprint=$(printf '%s\n' "$actual" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
-test "${#expected}" -eq 64 && test "$expected" = "$fingerprint" || { echo "Wrong Play signing certificate" >&2; exit 1; }
-test "$fingerprint" != cd993b25c8733a383fb2938026cf19f2fcd4e6e3eca6e26fe75eb1cccf25f2a3
+# Play uses the original key through API 36 and a hybrid pair from API 37.
+# Pin the public certificate set, excluding Google's independent source stamp.
+expected='0888572adfb456e915d49bb1c51ee905eaf4df0831d6e10f710dd26a8b388bbf
+58e97ec0e128fbe9b7bf3b83f6ef9636579f1e7ca82ce04d37242e21c04ef6b5
+a703e10b92cffcc8e8a2370a5b6c3d3cd35913bc73f367624a390bba0be0f5ec'
+actual=$(apksigner verify --verbose --print-certs "$apk")
+fingerprints=$(printf '%s\n' "$actual" | sed -n '/^Source Stamp Signer:/d; s/.*certificate SHA-256 digest: //p' | LC_ALL=C sort -u)
+test "$expected" = "$fingerprints" || { echo "Wrong Play signing certificates" >&2; exit 1; }
+printf '%s\n' "$actual" | grep -q '^Verified for SourceStamp: true$' || { echo "Missing verified source stamp" >&2; exit 1; }
+zipalign -c -P 16 4 "$apk"
 version=$(sed -n 's/^versionName=//p' version.properties)
 code=$(sed -n 's/^versionCode=//p' version.properties)
 package=$(aapt2 dump badging "$apk" | head -n 1)

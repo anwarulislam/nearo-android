@@ -26,7 +26,7 @@ The first Play release is **1.0.0** (code **10000**). Set the name and increasin
 
 1. Set `BUNDLETOOL_JAR` to the official [bundletool](https://github.com/google/bundletool/releases) JAR and run `scripts/sign-play-bundle.sh`. Keep the private upload key and password outside the repository. The script reads `upload.p12` and `upload.password` from `~/.android/keystores/nearo/` or `NEARO_KEY_DIR`.
 2. Upload the signed bundle to Google Play, keep the installer check off for external distribution and promote the same tested bundle to production. Archive the exact source commit and R8 mapping for the version.
-3. Download the signed universal APK from Play Console. Put SDK build tools on PATH and set `PLAY_SIGNING_SHA256` to the **app signing** certificate fingerprint from Play Console. Run `scripts/verify-play-apk.sh /absolute/path/to/universal.apk`. Publish the verified APK and corresponding source from the same commit in the GitHub release tagged `v<version>` after Play approval.
+3. Download the signed universal APK from Play Console. Use JDK 25 or newer for ML-DSA verification and Android SDK Build Tools 37.0.0 on PATH. The script pins the public Play signing certificates for both Android 17+ and older devices. If Play rotates a key, verify the new fingerprint in Play Console before updating these pins. Run `scripts/verify-play-apk.sh /absolute/path/to/universal.apk`. Publish the verified APK and corresponding source from the same commit in the GitHub release tagged `v<version>` after Play approval.
 
 Older GitHub preview APKs used a public debug certificate. Save any needed files, uninstall the preview, install the new signed release and pair again. No debug signing key should be used for distribution.
 
