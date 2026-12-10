@@ -36,7 +36,7 @@ class MdnsDiscovery {
     private val mNsdManager: NsdManager
     private var registrationListener: RegistrationListener? = null
     private var discoveryListener: DiscoveryListener? = null
-    private val multicastLock: MulticastLock
+    private val multicastLock: MulticastLock?
     private val mNsdResolveQueue: NsdResolveQueue
 
     constructor(context: Context, lanLinkProvider: LanLinkProvider) {
@@ -44,8 +44,8 @@ class MdnsDiscovery {
         this.lanLinkProvider = lanLinkProvider
         this.mNsdManager = context.getSystemService<NsdManager>()!!
         this.mNsdResolveQueue = NsdResolveQueue(this.mNsdManager)
-        val wifiManager = context.getSystemService<WifiManager>()!!
-        multicastLock = wifiManager.createMulticastLock("kdeConnectMdnsMulticastLock")
+        // Ethernet-only TVs may not have a Wi-Fi service. NSD still works on the LAN.
+        multicastLock = context.getSystemService<WifiManager>()?.createMulticastLock("kdeConnectMdnsMulticastLock")
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -68,7 +68,7 @@ class MdnsDiscovery {
         }
         if (discoveryListener == null) {
             val listener = createDiscoveryListener()
-            multicastLock.acquire()
+            multicastLock?.acquire()
             discoveryListener = listener
             // Schedule before requesting discovery so even an immediate failure callback
             // can cancel the timeout belonging to this discovery session.
@@ -103,7 +103,7 @@ class MdnsDiscovery {
         if (listener == null || discoveryListener !== listener) return
         handler.removeCallbacks(stopDiscoveryRunnable)
         discoveryListener = null
-        if (multicastLock.isHeld) {
+        if (multicastLock?.isHeld == true) {
             multicastLock.release()
         }
     }

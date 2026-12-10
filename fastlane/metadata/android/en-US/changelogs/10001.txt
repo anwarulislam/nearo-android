@@ -1,0 +1,1 @@
+Nearo 1.0.0 adds support for Android TV devices that use Ethernet without Wi-Fi or location hardware. Pair your TV with Nearo on your Mac or a compatible KDE Connect device on the same network.

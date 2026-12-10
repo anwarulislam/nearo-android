@@ -70,6 +70,19 @@ class MdnsDiscoveryTest {
     private fun advance(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(seconds, TimeUnit.SECONDS)
 
     @Test
+    fun ethernetOnlyTvCanDiscoverWithoutWifiService() {
+        val context = spyk(ApplicationProvider.getApplicationContext<Application>())
+        every { context.getSystemService<NsdManager>() } returns nsd
+        every { context.getSystemService<WifiManager>() } returns null
+        discovery = MdnsDiscovery(context, mockk(relaxed = true))
+        discovery.startDiscovering()
+        assertEquals(1, listeners.size)
+        advance(30)
+        verify(exactly = 1) { nsd.stopServiceDiscovery(listeners.single()) }
+        verify(exactly = 0) { lock.acquire() }
+    }
+
+    @Test
     fun discoveryReleasesLockAfterThirtySecondsAndCanRestart() {
         discovery.startDiscovering()
         advance(29)

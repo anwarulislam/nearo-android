@@ -21,6 +21,14 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <uses-feature
         android:name="android.hardware.bluetooth"
         android:required="false" />
+    <!-- The LAN backend also works over Ethernet. The Wi-Fi and location
+         permissions are only needed for optional wireless features. -->
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
     <uses-feature
         android:name="android.hardware.location.gps"
         android:required="false" />
