@@ -1,8 +1,6 @@
 name: Android TV smoke test
 on:
   workflow_dispatch:
-  push:
-    branches: [android-tv-play-distribution]
 permissions:
   contents: read
 jobs:
