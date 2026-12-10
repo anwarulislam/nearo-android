@@ -1,7 +1,8 @@
-Nearo connects your Android phone to your computer. Read and send text messages from your desk, see who is calling and move files between devices over your local network. No Nearo account is required.
+Nearo connects Android phones, tablets and Android TV devices to your computer. Move files between devices over your local network. With a compatible phone, read and send text messages from your desk and see who is calling. No Nearo account is required.
 
 Install Nearo on your Mac or KDE Connect on a compatible device. Connect both devices to the same network, select the other device and accept the pairing request. Check the pairing code before you accept.
 
+• On Android TV, use the directional pad to select a nearby device and pair over Wi-Fi or Ethernet.
 • Sync SMS conversations and attachments. Send messages through your phone from a paired computer. Carrier charges may apply.
 • See incoming and missed calls, identify callers with your contacts and silence the ringer.
 • Share files, links and clipboard text. Choose which folders a paired device can browse.

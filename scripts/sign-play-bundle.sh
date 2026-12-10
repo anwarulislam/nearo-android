@@ -11,8 +11,8 @@ test -s "$keydir/upload.password"
 test -s "$bundletool"
 test -s "fastlane/metadata/android/en-US/changelogs/$code.txt"
 ./gradlew testDebugUnitTest lintRelease bundleRelease
-mkdir -p release
-bundle="release/Nearo-$version.aab"
+mkdir -p "release/$code"
+bundle="release/$code/Nearo-$version.aab"
 jarsigner -keystore "$keydir/upload.p12" -storepass:file "$keydir/upload.password" \
   -signedjar "$bundle" build/outputs/bundle/release/nearo-android-release.aab nearo-upload
 jarsigner -verify -keystore "$keydir/upload.p12" -storepass:file "$keydir/upload.password" \

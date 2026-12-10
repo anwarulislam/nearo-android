@@ -20,6 +20,9 @@ case "$package" in
   "package: name='com.nearo.connect' versionCode='$code' versionName='$version' "*) ;;
   *) echo "Wrong package or version" >&2; exit 1 ;;
 esac
-mkdir -p release
-cp "$apk" "release/Nearo-v$version.apk"
-shasum -a 256 "release/Nearo-v$version.apk"
+# Multiple closed builds can share a marketing version. Keep their files separate.
+mkdir -p "release/$code"
+dest="release/$code/Nearo-v$version.apk"
+if ! cmp -s "$apk" "$dest"; then cp "$apk" "$dest"; fi
+(cd "release/$code" && shasum -a 256 "Nearo-v$version.apk" > "Nearo-v$version.apk.sha256")
+cat "$dest.sha256"
