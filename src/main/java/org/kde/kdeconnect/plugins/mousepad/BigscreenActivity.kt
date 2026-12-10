@@ -6,7 +6,6 @@
  */
 package org.kde.kdeconnect.plugins.mousepad
 
-import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -18,7 +17,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.base.BaseActivity
 import org.kde.kdeconnect.extensions.viewBinding
-import org.kde.kdeconnect.ui.PermissionsAlertDialogFragment
 import org.kde.kdeconnect.ui.compose.components.addDeviceDisconnectedOverlay
 import org.kde.kdeconnect.ui.showDeviceStatus
 import org.kde.kdeconnect_tp.R
@@ -65,19 +63,8 @@ class BigscreenActivity : BaseActivity<ActivityBigscreenBinding>() {
         binding.homeButton.setOnClickListener { plugin.sendHome() }
         binding.backButton.setOnClickListener { plugin.sendBack() }
         binding.closeButton.setOnClickListener { plugin.sendClose() }
-        binding.micButton.setOnClickListener {
-            if (plugin.hasMicPermission()) {
-                activateSTT()
-            } else {
-                PermissionsAlertDialogFragment.Builder()
-                    .setTitle(plugin.displayName)
-                    .setMessage(R.string.bigscreen_optional_permission_explanation)
-                    .setPermissions(arrayOf(Manifest.permission.RECORD_AUDIO))
-                    .setReloadPluginsOnResult(false) // We will check again when the user clicks micButton again
-                    .create()
-                    .show(supportFragmentManager, null)
-            }
-        }
+        // The external recognizer owns microphone access and returns only text.
+        binding.micButton.setOnClickListener { activateSTT() }
 
         val prefs = plugin.preferences
         if (prefs.getBoolean(getString(R.string.pref_bigscreen_show_back), true)) {
@@ -103,7 +90,7 @@ class BigscreenActivity : BaseActivity<ActivityBigscreenBinding>() {
                 RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
             )
-            putExtra(RecognizerIntent.EXTRA_PROMPT, R.string.bigscreen_speech_extra_prompt)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.bigscreen_speech_extra_prompt))
         }
         speechResultLauncher.launch(intent)
     }

@@ -34,7 +34,7 @@ class ContactsPlugin : Plugin() {
 
     override val outgoingPacketTypes: Array<String> = arrayOf(PACKET_TYPE_CONTACTS_RESPONSE_UIDS_TIMESTAMPS, PACKET_TYPE_CONTACTS_RESPONSE_VCARDS)
 
-    override val permissionExplanation: Int = R.string.contacts_permission_explanation
+    override val permissionExplanation: Int = R.string.nearo_contacts_disclosure
 
     override val isEnabledByDefault: Boolean = true
 

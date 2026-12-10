@@ -374,6 +374,8 @@ class SafFileSystemProvider(
         }
     }
 
+    // desugar_jdk_libs_nio provides java.nio.file.attribute on API 24 and 25.
+    @android.annotation.SuppressLint("NewApi")
     override fun <V : FileAttributeView> getFileAttributeView(
         path: Path,
         type: Class<V>,

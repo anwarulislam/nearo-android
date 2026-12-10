@@ -153,7 +153,7 @@ class TelephonyPlugin : Plugin() {
         }
     }
 
-    override val permissionExplanation: Int = R.string.telephony_permission_explanation
+    override val permissionExplanation: Int = R.string.nearo_calls_disclosure
 
     override val optionalPermissionExplanation: Int = R.string.telephony_optional_permission_explanation
 

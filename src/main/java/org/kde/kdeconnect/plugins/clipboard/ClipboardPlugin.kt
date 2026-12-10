@@ -5,16 +5,12 @@
  */
 package org.kde.kdeconnect.plugins.clipboard
 
-import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
 import androidx.annotation.VisibleForTesting
-import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.Plugin
@@ -66,7 +62,7 @@ class ClipboardPlugin : Plugin() {
             if (contentType == ClipboardListener.ClipboardContentType.Password &&
                 preferences.getBoolean(
                     context.getString(R.string.clipboard_preference_key_skip_sensitive),
-                    false,
+                    true,
                 )
             ) {
                 return
@@ -87,7 +83,7 @@ class ClipboardPlugin : Plugin() {
         if (ClipboardListener.instance(context).currentContentType == ClipboardListener.ClipboardContentType.Password &&
             preferences.getBoolean(
                 context.getString(R.string.clipboard_preference_key_skip_sensitive),
-                false,
+                true,
             )
         ) {
             return
@@ -114,7 +110,7 @@ class ClipboardPlugin : Plugin() {
     override val outgoingPacketTypes: Array<String> = arrayOf(PACKET_TYPE_CLIPBOARD, PACKET_TYPE_CLIPBOARD_CONNECT)
 
     override fun getUiButtons(): List<PluginUiButton> {
-        return if (!canSyncAutomatically(context)) {
+        return if (!canSyncAutomatically()) {
             listOf(PluginUiButton(context.getString(R.string.send_clipboard), R.drawable.ic_baseline_content_paste_24) { _: Activity? ->
                 userInitiatedSendClipboard()
             })
@@ -124,7 +120,7 @@ class ClipboardPlugin : Plugin() {
     }
 
     override fun getUiMenuEntries(): List<PluginUiMenuEntry> {
-        return if (canSyncAutomatically(context)) {
+        return if (canSyncAutomatically()) {
             // If automatic sync is supported, add the manual action less prominently, as a menu entry instead of a button.
             listOf(PluginUiMenuEntry(context.getString(R.string.send_clipboard)) { _: Activity? ->
                 userInitiatedSendClipboard()
@@ -177,13 +173,6 @@ class ClipboardPlugin : Plugin() {
          */
         private const val PACKET_TYPE_CLIPBOARD_CONNECT = "kdeconnect.clipboard.connect"
 
-        fun canSyncAutomatically(context: Context): Boolean {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                return true
-            }
-            // Check if hack to read clipboard changes from logs is enabled
-            return ContextCompat.checkSelfPermission(context, Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED
-        }
-
+        fun canSyncAutomatically(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
     }
 }

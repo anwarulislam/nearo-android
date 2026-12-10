@@ -33,7 +33,7 @@ class TrustedNetworkHelper(private val context: Context) {
         }
 
     var allNetworksAllowed: Boolean
-        get() = !hasPermissions || PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_CUSTOM_TRUST_ALL_NETWORKS, true)
+        get() = PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_CUSTOM_TRUST_ALL_NETWORKS, true)
         set(value) = PreferenceManager.getDefaultSharedPreferences(context).edit {
                 putBoolean(KEY_CUSTOM_TRUST_ALL_NETWORKS, value)
             }
@@ -58,7 +58,7 @@ class TrustedNetworkHelper(private val context: Context) {
     }
 
     val isTrustedNetwork: Boolean
-        get() = this.allNetworksAllowed || (this.trustedNetworks.isNotEmpty() && this.getCurrentSSID() in this.trustedNetworks)
+        get() = this.allNetworksAllowed || (hasPermissions && this.trustedNetworks.isNotEmpty() && this.getCurrentSSID() in this.trustedNetworks)
 
     companion object {
         private const val KEY_CUSTOM_TRUSTED_NETWORKS = "trusted_network_preference"

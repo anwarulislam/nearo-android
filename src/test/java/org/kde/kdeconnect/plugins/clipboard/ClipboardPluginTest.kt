@@ -137,6 +137,17 @@ class ClipboardPluginTest {
     }
 
     @Test
+    fun sensitiveClipboardIsPrivateByDefault() {
+        preferences.edit().remove(SKIP_SENSITIVE_PREF_KEY).apply()
+        every { clipboardListener.currentContent } returns "secret"
+        every { clipboardListener.currentContentType } returns ClipboardListener.ClipboardContentType.Password
+
+        clipboardPlugin.onCreate()
+
+        verify(exactly = 0) { device.sendPacket(any()) }
+    }
+
+    @Test
     fun testSendConnectPacketSkippedWhenClipSensitiveAndPreferenceOn() {
         preferences.edit().putBoolean(SKIP_SENSITIVE_PREF_KEY, true).apply()
 

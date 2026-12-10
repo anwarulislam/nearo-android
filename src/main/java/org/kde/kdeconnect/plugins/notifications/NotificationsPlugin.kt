@@ -211,7 +211,7 @@ class NotificationsPlugin : Plugin(), NotificationReceiver.NotificationListener 
             }
         }
 
-        if ("org.kde.kdeconnect_tp" == packageName || "org.kde.kdeconnect_tp.debug" == packageName) {
+        if (context.packageName == packageName) {
             // Don't send our own notifications
             return
         }
@@ -556,7 +556,7 @@ class NotificationsPlugin : Plugin(), NotificationReceiver.NotificationListener 
     override val permissionExplanationDialog: DialogFragment
         get() = StartActivityAlertDialogFragment.Builder()
             .setTitle(R.string.pref_plugin_notifications)
-            .setMessage(R.string.no_permissions)
+            .setMessage(R.string.nearo_notifications_disclosure)
             .setPositiveButton(R.string.open_settings)
             .setNegativeButton(R.string.cancel)
             .setIntentAction("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")

@@ -6,7 +6,7 @@ KDE Connect provides the underlying pairing and encrypted communication, file an
 
 ## Installation
 
-Download `Nearo.apk` on a device running Android 7.0 or newer. Open Nearo on Android and Nearo or KDE Connect on the other device. Select the other device under **Devices** and accept the pairing request. [Download the Android APK](https://github.com/anwarulislam/nearo-android/releases/latest)
+Download the signed Nearo APK on a device running Android 7.0 or newer. Open Nearo on Android and Nearo or KDE Connect on the other device. Select the other device under **Devices** and accept the pairing request. [Download the Android APK](https://github.com/anwarulislam/nearo-android/releases/latest)
 
 ## Connect to a Mac
 
@@ -20,7 +20,17 @@ Build a debug APK with JDK 21 and the Android SDK installed.
 ./gradlew assembleDebug
 ```
 
-Each untagged push to `main` increments the patch version. To release a specific version, push a version tag such as `v8.0.0`. The next untagged push on that release line produces `v8.0.1`.
+## Android releases
+
+The first Play release is **1.0.0** (code **10000**). Set the name and increasing build code in [version.properties](version.properties) for both channels. Add the corresponding Play notes under `fastlane/metadata/android/en-US/changelogs/<code>.txt`. CI verifies the project and keeps an unsigned bundle for inspection. It does not publish on every push.
+
+1. Set `BUNDLETOOL_JAR` to the official [bundletool](https://github.com/google/bundletool/releases) JAR and run `scripts/sign-play-bundle.sh`. Keep the private upload key and password outside the repository. The script reads `upload.p12` and `upload.password` from `~/.android/keystores/nearo/` or `NEARO_KEY_DIR`.
+2. Upload the signed bundle to Google Play, keep the installer check off for external distribution and promote the same tested bundle to production. Archive the exact source commit and R8 mapping for the version.
+3. Download the signed universal APK from Play Console. Put SDK build tools on PATH and set `PLAY_SIGNING_SHA256` to the **app signing** certificate fingerprint from Play Console. Run `scripts/verify-play-apk.sh /absolute/path/to/universal.apk`. Publish the verified APK and corresponding source from the same commit in the GitHub release tagged `v<version>` after Play approval.
+
+Older GitHub preview APKs used a public debug certificate. Save any needed files, uninstall the preview, install the new signed release and pair again. No debug signing key should be used for distribution.
+
+[Android privacy policy](https://anwar.bd/nearo/android-privacy/) · [Support](mailto:hi@anwar.bd)
 
 Report Nearo issues and submit changes in this repository. [Issues](https://github.com/anwarulislam/nearo-android/issues) · [Pull requests](https://github.com/anwarulislam/nearo-android/pulls)
 

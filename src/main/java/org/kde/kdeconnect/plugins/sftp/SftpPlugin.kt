@@ -11,10 +11,6 @@ import android.content.ContentResolver
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import android.net.Uri
-import android.os.Environment
-import android.os.storage.StorageManager
-import android.provider.Settings
-import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -27,10 +23,7 @@ import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
 import org.kde.kdeconnect.ui.AlertDialogFragment
 import org.kde.kdeconnect.ui.DeviceSettingsAlertDialogFragment
 import org.kde.kdeconnect.ui.PluginSettingsFragment
-import org.kde.kdeconnect.ui.StartActivityAlertDialogFragment
-import org.kde.kdeconnect_tp.BuildConfig
 import org.kde.kdeconnect_tp.R
-import java.nio.file.Path
 
 @LoadablePlugin
 class SftpPlugin : Plugin(), OnSharedPreferenceChangeListener {
@@ -40,35 +33,18 @@ class SftpPlugin : Plugin(), OnSharedPreferenceChangeListener {
     override val description: String
         get() = context.resources.getString(R.string.pref_plugin_sftp_desc)
 
-    override fun checkRequiredPermissions(): Boolean {
-        return if (SimpleSftpServer.SUPPORTS_NATIVEFS) {
-            Environment.isExternalStorageManager()
-        } else {
-            SftpSettingsFragment.getStorageInfoList(context, this).isNotEmpty()
-        }
-    }
+    override fun checkRequiredPermissions(): Boolean =
+        SftpSettingsFragment.getStorageInfoList(context, this).isNotEmpty()
 
     override val permissionExplanationDialog: AlertDialogFragment
-        get() = if (SimpleSftpServer.SUPPORTS_NATIVEFS) {
-            StartActivityAlertDialogFragment.Builder()
-                .setTitle(displayName)
-                .setMessage(R.string.sftp_manage_storage_permission_explanation)
-                .setPositiveButton(R.string.open_settings)
-                .setNegativeButton(R.string.cancel)
-                .setIntentAction(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-                .setIntentUrl("package:${BuildConfig.APPLICATION_ID}")
-                .setReloadPluginsOnResult(true)
-                .create()
-        } else {
-            DeviceSettingsAlertDialogFragment.Builder()
-                .setTitle(displayName)
-                .setMessage(R.string.sftp_saf_permission_explanation)
-                .setPositiveButton(R.string.ok)
-                .setNegativeButton(R.string.cancel)
-                .setDeviceId(device.deviceId)
-                .setPluginKey(pluginKey)
-                .create()
-        }
+        get() = DeviceSettingsAlertDialogFragment.Builder()
+            .setTitle(displayName)
+            .setMessage(R.string.sftp_saf_permission_explanation)
+            .setPositiveButton(R.string.ok)
+            .setNegativeButton(R.string.cancel)
+            .setDeviceId(device.deviceId)
+            .setPluginKey(pluginKey)
+            .create()
 
     override fun onCreate() {
         device.sendPacket(NetworkPacket(PACKET_TYPE_SFTP).apply {
@@ -101,33 +77,17 @@ class SftpPlugin : Plugin(), OnSharedPreferenceChangeListener {
         val paths = mutableListOf<String>()
         val pathNames = mutableListOf<String>()
 
-        if (SimpleSftpServer.SUPPORTS_NATIVEFS) {
-            val storageManager = context.getSystemService<StorageManager>()!!
-            for (sv in storageManager.storageVolumes) {
-                val directory = sv.directory ?: continue
-                pathNames.add(sv.getDescription(context))
-                paths.add(directory.path)
-            }
-            if (paths.isEmpty()) {
-                device.sendPacket(NetworkPacket(PACKET_TYPE_SFTP).apply {
-                    this["errorMessage"] = context.getString(R.string.sftp_no_storage_locations_configured)
-                })
-                return true
-            }
-            server.setNativeStorageDirs(paths.map { Path.of(it) })
-        } else {
-            val storageInfoList = SftpSettingsFragment.getStorageInfoList(context, this)
-            storageInfoList.sortBy { it.uri }
-            if (storageInfoList.isEmpty()) {
-                device.sendPacket(NetworkPacket(PACKET_TYPE_SFTP).apply {
-                    this["errorMessage"] = context.getString(R.string.sftp_no_storage_locations_configured)
-                })
-                return true
-            }
-            getPathsAndNamesForStorageInfoList(paths, pathNames, storageInfoList)
-            storageInfoList.removeChildren()
-            server.setSafStorageDirs(storageInfoList)
+        val storageInfoList = SftpSettingsFragment.getStorageInfoList(context, this)
+        storageInfoList.sortBy { it.uri }
+        if (storageInfoList.isEmpty()) {
+            device.sendPacket(NetworkPacket(PACKET_TYPE_SFTP).apply {
+                this["errorMessage"] = context.getString(R.string.sftp_no_storage_locations_configured)
+            })
+            return true
         }
+        getPathsAndNamesForStorageInfoList(paths, pathNames, storageInfoList)
+        storageInfoList.removeChildren()
+        server.setSafStorageDirs(storageInfoList)
 
         val localIp = getLocalIpAddress()?.hostAddress
         if (localIp == null) {
@@ -225,7 +185,7 @@ class SftpPlugin : Plugin(), OnSharedPreferenceChangeListener {
 
     override val outgoingPacketTypes: Array<String> = arrayOf(PACKET_TYPE_SFTP)
 
-    override val hasSettings: Boolean = !SimpleSftpServer.SUPPORTS_NATIVEFS
+    override val hasSettings: Boolean = true
 
     override val settingsScope = SettingsScope.PER_DEVICE
 

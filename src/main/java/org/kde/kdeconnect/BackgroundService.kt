@@ -210,7 +210,7 @@ class BackgroundService : Service() {
             notification.setContentText(getString(R.string.foreground_notification_devices, connectedDevices.joinToString(", ")))
 
             // Adding an action button to send clipboard manually in Android 10 and later.
-            if (!ClipboardPlugin.canSyncAutomatically(this)) {
+            if (!ClipboardPlugin.canSyncAutomatically()) {
                 val sendClipboard = ClipboardFloatingActivity.getIntent(this, true)
                 sendClipboard.action = "org.kde.kdeconnect.FOREGROUND_NOTIFICATION_SEND_CLIPBOARD"
                 val sendPendingClipboard = PendingIntent.getActivity(this, 0, sendClipboard, UPDATE_IMMUTABLE_FLAGS)

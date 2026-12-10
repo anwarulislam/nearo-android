@@ -134,7 +134,7 @@ class SMSPlugin : Plugin() {
 
     override val minSdk: Int = Build.VERSION_CODES.O
 
-    override val permissionExplanation: Int = R.string.telepathy_permission_explanation
+    override val permissionExplanation: Int = R.string.nearo_messages_disclosure
 
     override fun onCreate() {
         val refreshFilter = IntentFilter(Transaction.REFRESH)

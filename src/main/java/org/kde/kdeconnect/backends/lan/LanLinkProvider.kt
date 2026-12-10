@@ -693,6 +693,8 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
         fun enableKeepAlive(socket: Socket) {
             try {
                 socket.keepAlive = true
+                // Android 7 supports basic keepalive, but not the socket tuning API.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
                 ParcelFileDescriptor.fromSocket(socket).use { pfd ->
                     val fd = pfd.fileDescriptor
                     Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_KEEPIDLE, 30) // seconds before first keepalive probe

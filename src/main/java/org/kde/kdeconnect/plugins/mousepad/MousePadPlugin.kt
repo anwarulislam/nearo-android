@@ -5,7 +5,6 @@
  */
 package org.kde.kdeconnect.plugins.mousepad
 
-import android.Manifest
 import android.os.Handler
 import android.os.Looper
 import java.util.UUID
@@ -163,10 +162,6 @@ class MousePadPlugin : Plugin() {
         np["dx"] = dx.toDouble()
         np["dy"] = dy.toDouble()
         sendPacket(np)
-    }
-
-    fun hasMicPermission(): Boolean {
-        return isPermissionGranted(Manifest.permission.RECORD_AUDIO)
     }
 
     fun sendLeftClick() {

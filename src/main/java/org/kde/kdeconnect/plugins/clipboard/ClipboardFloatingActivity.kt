@@ -15,26 +15,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import org.kde.kdeconnect_tp.R
 
-/*
-    An activity to access the clipboard on Android 10 and later by raising over other apps.
-    This is invisible and doesn't require any interaction from the user.
-    This should be called when a change in clipboard is detected. This can be done by manually
-    when user wants to send the clipboard or by reading system log files which requires a special
-    privileged permission android.permission.READ_LOGS.
-    https://developer.android.com/reference/android/Manifest.permission#READ_LOGS
-    This permission can be gained by only from the adb by the user.
-    https://www.reddit.com/r/AndroidBusters/comments/fh60lt/how_to_solve_a_problem_with_the_clipboard_on/
-    Like:
-    # Enable the READ_LOGS permission. There is no other way to do this for a regular user app.
-    adb -d shell pm grant org.kde.kdeconnect_tp android.permission.READ_LOGS;
-    # Allow "Drawing over other apps", also accessible from Settings on the phone.
-    # Optional, but makes the feature much more reliable.
-    adb -d shell appops set org.kde.kdeconnect_tp SYSTEM_ALERT_WINDOW allow;
-    # Kill the app, new permissions take effect on restart.
-    adb -d shell am force-stop org.kde.kdeconnect_tp;
-
-    Currently this activity is being triggered from a button in Foreground Notification or quick settings tile.
- */
+// Obtain window focus after a user taps Send clipboard in the notification or Quick Settings.
 class ClipboardFloatingActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

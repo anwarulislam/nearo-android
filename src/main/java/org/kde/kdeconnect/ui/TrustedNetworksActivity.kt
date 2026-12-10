@@ -33,8 +33,8 @@ class TrustedNetworksActivity : BaseActivity<TrustedNetworkListBinding>() {
 
     private var locationPermissionDialog: AlertDialog? = null
 
-    private val locationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
+    private val locationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
             allowAllNetworks.isChecked = false
         }
     }
@@ -56,8 +56,9 @@ class TrustedNetworksActivity : BaseActivity<TrustedNetworkListBinding>() {
 
         trustedNetworks.addAll(trustedNetworkHelper.trustedNetworks)
 
+        allowAllNetworks.isChecked = trustedNetworkHelper.allNetworksAllowed
         allowAllNetworks.setOnCheckedChangeListener { _, isChecked ->
-            if (trustedNetworkHelper.hasPermissions) {
+            if (isChecked || trustedNetworkHelper.hasPermissions) {
                 trustedNetworkHelper.allNetworksAllowed = isChecked
                 updateTrustedNetworkListView()
                 addNetworkButton()
@@ -65,14 +66,16 @@ class TrustedNetworksActivity : BaseActivity<TrustedNetworkListBinding>() {
                 allowAllNetworks.isChecked = true // Disable unchecking it
                 locationPermissionDialog = MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.location_permission_needed_title)
-                    .setMessage(R.string.location_permission_needed_desc)
-                    .setPositiveButton(R.string.ok) { _, _ -> locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) }
+                    .setMessage(R.string.nearo_wifi_disclosure)
+                    .setPositiveButton(R.string.ok) { _, _ ->
+                        locationPermissionLauncher.launch(arrayOf(
+                            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION
+                        ))
+                    }
                     .setNegativeButton(R.string.cancel, null)
                     .show()
             }
         }
-        allowAllNetworks.isChecked = trustedNetworkHelper.allNetworksAllowed
-
         updateTrustedNetworkListView()
     }
 

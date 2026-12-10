@@ -39,7 +39,6 @@ class FindMyPhonePlugin : Plugin() {
 
     private lateinit var notificationManager: NotificationManager
     private lateinit var audioManager: AudioManager
-    private lateinit var powerManager: PowerManager
     private lateinit var flashlightManager: FlashlightManager
     private var mediaPlayer: MediaPlayer? = null
     private var previousVolume: Int = -1
@@ -59,7 +58,6 @@ class FindMyPhonePlugin : Plugin() {
     override fun onCreate() {
         notificationManager = context.getSystemService<NotificationManager>()!!
         audioManager = context.getSystemService<AudioManager>()!!
-        powerManager = context.getSystemService<PowerManager>()!!
         flashlightManager = FlashlightManager(context)
 
         val ringtoneString = preferences.getString(context.getString(R.string.findmyphone_preference_key_ringtone), "")
@@ -118,13 +116,9 @@ class FindMyPhonePlugin : Plugin() {
             }
             context.startActivity(intent)
         } else {
-            if (powerManager.isInteractive) {
-                startPlaying()
-                startFlashing()
-                showBroadcastNotification()
-            } else {
-                showActivityNotification()
-            }
+            startPlaying()
+            startFlashing()
+            showBroadcastNotification()
         }
         return true
     }
@@ -146,25 +140,11 @@ class FindMyPhonePlugin : Plugin() {
         createNotification(pendingIntent)
     }
 
-    private fun showActivityNotification() {
-        val intent = Intent(context, FindMyPhoneActivity::class.java).apply {
-            putExtra(FindMyPhoneActivity.EXTRA_DEVICE_ID, device.deviceId)
-        }
-
-        val pi = PendingIntent.getActivity(
-            context,
-            notificationId,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        createNotification(pi)
-    }
-
     private fun createNotification(pendingIntent: PendingIntent) {
         val notification = NotificationCompat.Builder(context, NotificationHelper.Channels.HIGHPRIORITY)
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
-            .setFullScreenIntent(pendingIntent, true)
+            .setContentIntent(pendingIntent)
             .setDeleteIntent(pendingIntent)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

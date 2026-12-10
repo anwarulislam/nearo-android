@@ -1,0 +1,4 @@
+<resources>
+    <bool name="config_materialPreferenceIconSpaceReserved">false</bool>
+    <bool name="enable_device_controls">false</bool>
+</resources>

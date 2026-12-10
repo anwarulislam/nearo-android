@@ -75,28 +75,14 @@ internal class SimpleSftpServer {
         get() = ::sshd.isInitialized
 
     private lateinit var safFileSystemFactory: SafFileSystemFactory
-    private lateinit var nativeFileSystemFactory: NativeStorageFileSystemFactory
 
     fun setSafStorageDirs(storageInfoList: List<SftpPlugin.StorageInfo>) {
         safFileSystemFactory.initRoots(storageInfoList)
     }
 
-    fun setNativeStorageDirs(paths: List<Path>) {
-        nativeFileSystemFactory.storageDirs = paths
-    }
-
     fun initialize(context: Context, device: Device) {
-        val sshd = ServerBuilder.builder().apply {
-            fileSystemFactory(
-                if (SUPPORTS_NATIVEFS) {
-                    nativeFileSystemFactory = NativeStorageFileSystemFactory()
-                    nativeFileSystemFactory
-                } else {
-                    safFileSystemFactory = SafFileSystemFactory(context)
-                    safFileSystemFactory
-                }
-            )
-        }.build()
+        safFileSystemFactory = SafFileSystemFactory(context)
+        val sshd = ServerBuilder.builder().fileSystemFactory(safFileSystemFactory).build()
 
         // Reuse this device keys for the ssh connection as well
         val keyPair = KeyPair(
@@ -264,8 +250,6 @@ internal class SimpleSftpServer {
 
     companion object {
         private const val TAG = "SimpleSftpServer"
-
-        val SUPPORTS_NATIVEFS = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
         private val PORT_RANGE = 1739..1764
         const val USER: String = "kdeconnect"

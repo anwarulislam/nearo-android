@@ -97,6 +97,20 @@ class SettingsFragment : MaterialSettingsFragment() {
         }
         section(R.string.settings_support,
             exportLogsPref(context) to R.drawable.ic_baseline_code_24,
+            Preference(context).apply {
+                setTitle(R.string.nearo_privacy_policy)
+                setOnPreferenceClickListener {
+                    val url = Uri.parse("https://anwar.bd/nearo/android-privacy/")
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, url))
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.nearo_privacy_policy)
+                            .setMessage(url.toString()).setPositiveButton(R.string.ok, null).show()
+                    }
+                    true
+                }
+            } to R.drawable.ic_baseline_web_24,
             about to R.drawable.ic_baseline_info_24
         )
 

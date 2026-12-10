@@ -1,3 +1,4 @@
+import java.util.Properties
 import com.android.build.api.instrumentation.AsmClassVisitorFactory
 import com.android.build.api.instrumentation.ClassContext
 import com.android.build.api.instrumentation.ClassData
@@ -26,6 +27,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val releaseVersion = Properties().apply {
+    file("version.properties").inputStream().use { load(it) }
+}
+
 val licenseResDir = "$projectDir/build/dependency-license-res"
 
 kotlin {
@@ -41,8 +46,8 @@ android {
         applicationId = providers.gradleProperty("personalApplicationId").orElse("com.nearo.connect").get()
         minSdk = 24
         targetSdk = 37
-        versionCode = providers.gradleProperty("personalVersionCode").map { it.toInt() }.orElse(13703).get()
-        versionName = providers.gradleProperty("personalVersionName").orElse("1.37.3").get()
+        versionCode = releaseVersion.getProperty("versionCode").toInt()
+        versionName = releaseVersion.getProperty("versionName")
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     buildFeatures {
@@ -95,8 +100,10 @@ android {
         }
     }
     lint {
-        abortOnError = false
-        checkReleaseBuilds = false
+        // The project ships partial community translations with English fallback.
+        warning += "MissingTranslation"
+        abortOnError = true
+        checkReleaseBuilds = true
     }
 }
 
@@ -307,8 +314,6 @@ dependencies {
     // Please see https://invent.kde.org/sredman/android-smsmms/-/tree/master
     implementation(libs.android.smsmms)
     implementation(libs.logger)
-
-    implementation(libs.univocity.parsers)
 
     // Kotlin
     implementation(libs.kotlinx.coroutines.core)

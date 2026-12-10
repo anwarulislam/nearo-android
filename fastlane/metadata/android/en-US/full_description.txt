@@ -1,21 +1,18 @@
-Nearo is a port of KDE Connect for Android with additional features.
+Nearo connects your Android phone to your computer. Read and send text messages from your desk, see who is calling and move files between devices over your local network. No Nearo account is required.
 
-- Transfer files between your devices.
-- Access files on your phone from your computer, without wires.
-- Shared clipboard: copy and paste between your devices.
-- Get notifications for incoming calls and messages on your computer.
-- Virtual touchpad: Use your phone screen as your computer's touchpad.
-- Notifications sync: Access your phone notifications from your computer and reply to messages.
-- Multimedia remote control: Use your phone as a remote for Linux media players.
-- WiFi connection: no USB wire or bluetooth needed.
-- End-to-end TLS encryption: your information is safe.
+Install Nearo on your Mac or KDE Connect on a compatible device. Connect both devices to the same network, select the other device and accept the pairing request. Check the pairing code before you accept.
 
-Please note you will need to install Nearo or KDE Connect on your computer for this app to work, and keep the desktop version up-to-date with the Android version for the latest features to work.
+• Sync SMS conversations and attachments. Send messages through your phone from a paired computer. Carrier charges may apply.
+• See incoming and missed calls, identify callers with your contacts and silence the ringer.
+• Share files, links and clipboard text. Choose which folders a paired device can browse.
+• Mirror notifications and reply where the source app supports it.
+• Use your phone as a trackpad, keyboard, presentation remote or media controller. Switch Mac Spaces from the trackpad screen.
+• Ring a misplaced phone from a paired device.
 
-Sensitive permissions information:
-* Accessibility permission: Required to receive input from another device to control your Android phone, if you use the Remote Input feature.
-* Background location permission: Required to know to which WiFi network you are connected to, if you use the Trusted Networks feature.
+You control which features to enable. SMS and phone permissions enable message and call synchronization. Notification access allows alerts and media details to reach your paired devices. A connected-device service keeps the connection available while you use other apps.
 
-Paired devices exchange data directly over an encrypted connection on your local network.
+Optional remote input uses Android Accessibility to inspect windows and focused fields and perform taps, scrolling, navigation and text entry requested by your paired device. On TV it can report input focus and show launchable apps on the remote. You can leave Accessibility off and still send files and control your computer.
 
-Anwarul Islam is the main contributor to Nearo. Settings → About Nearo lists the original developers and their roles under KDE Connect development.
+Trusted Networks uses Android location permission to check the current Wi-Fi name locally. Nearo does not request background location.
+
+Nearo is an independent, open-source project based on KDE Connect for Android. Feature availability depends on the paired device, Android version and permissions you grant.

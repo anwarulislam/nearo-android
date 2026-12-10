@@ -15,3 +15,8 @@ local.properties
 GPUCache/
 /release/
 /.kotlin/
+
+# Private signing material must stay outside this repository.
+*.p12
+*.jks
+*.password

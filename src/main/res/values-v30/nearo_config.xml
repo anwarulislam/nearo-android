@@ -1,0 +1,3 @@
+<resources>
+    <bool name="enable_device_controls">true</bool>
+</resources>

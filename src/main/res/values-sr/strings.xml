@@ -8,8 +8,6 @@
   <string name="pref_plugin_clipboard">Усклађени клипборд</string>
   <string name="pref_plugin_clipboard_desc">Дељење садржаја клипборда</string>
   <string name="pref_plugin_mousepad">Даљински унос</string>
-  <string name="pref_plugin_mousepad_desc">Користите телефон или таблет као додирник и тастатуру</string>
-  <string name="pref_plugin_remotekeyboard">Пријем даљинских тастера</string>
   <string name="pref_plugin_remotekeyboard_desc">Примање тастерских догађаја са удаљених уређаја</string>
   <string name="pref_plugin_mpris">Управљање мултимедијом</string>
   <string name="pref_plugin_mpris_desc">Омогућава даљинско управљање медија плејером</string>
@@ -68,12 +66,10 @@
   <string name="unknown_device">Непознат уређај</string>
   <string name="error_not_reachable">Уређај није доступан</string>
   <string name="error_already_paired">Уређај је већ упарен</string>
-  <string name="error_could_not_send_package">Не могу да пошаљем пакет</string>
   <string name="error_timed_out">Истекло је време</string>
   <string name="error_canceled_by_user">Корисник отказао</string>
   <string name="error_canceled_by_other_peer">Отказала друга страна</string>
   <string name="encryption_info_title">Подаци о шифровању</string>
-  <string name="encryption_info_msg_no_ssl">Друга страна не користи најновију верзију, стога се користи старији метод шифровања.</string>
   <string name="my_device_fingerprint">СХА‑1 отисак сертификата вашег уређаја је:</string>
   <string name="remote_device_fingerprint">СХА‑1 отисак сертификата удаљеног уређаја је:</string>
   <string name="pair_requested">Упаривање је тражено</string>
@@ -113,12 +109,7 @@
   <string name="share_destination_customize_summary_disabled">Фајлови се смештају у Downloads</string>
   <string name="share_destination_customize_summary_enabled">Фајлови се смештају у фасциклу испод</string>
   <string name="share_destination_folder_preference">Одредишна фасцикла</string>
-  <string name="title_activity_notification_filter">Филтер обавештења</string>
   <string name="filter_apps_info">Обавештења ће се синхронизовати за изабране апликације.</string>
-  <string name="sftp_sdcard_num">СД картица %d</string>
-  <string name="sftp_sdcard">СД картица</string>
-  <string name="sftp_readonly">(само за читање)</string>
-  <string name="sftp_camera">Слике са камере</string>
   <string name="no_players_connected">Нисам нашао плејере</string>
   <string name="send_files">Пошаљи фајлове</string>
   <string name="pairing_title">Уређаји Nearo</string>

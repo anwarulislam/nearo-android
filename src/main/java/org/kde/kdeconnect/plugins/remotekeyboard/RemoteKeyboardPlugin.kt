@@ -44,7 +44,7 @@ class RemoteKeyboardPlugin : Plugin() {
     override val permissionExplanationDialog: DialogFragment
         get() = StartActivityAlertDialogFragment.Builder()
             .setTitle(R.string.pref_plugin_remotekeyboard_desc)
-            .setMessage(R.string.no_permissions_remotekeyboard_accessibility)
+            .setMessage(R.string.nearo_input_disclosure)
             .setPositiveButton(R.string.open_accessibility_settings)
             .setNegativeButton(R.string.cancel)
             .setIntentAction(Settings.ACTION_ACCESSIBILITY_SETTINGS)

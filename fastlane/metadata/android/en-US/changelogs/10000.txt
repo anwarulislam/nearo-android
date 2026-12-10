@@ -1,0 +1,1 @@
+Nearo 1.0.0 is the first Google Play release. Pair Android with Nearo on Mac or a compatible KDE Connect device to sync messages and calls, share files and use remote controls. Choose shared folders and manage optional permissions on your phone.

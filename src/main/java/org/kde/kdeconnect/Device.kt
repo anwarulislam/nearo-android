@@ -661,7 +661,7 @@ class Device : PacketReceiver {
 
     fun setPluginEnabled(pluginKey: String, value: Boolean) {
         TrustedDevices.getDeviceSettings(context, deviceId).edit { putBoolean(pluginKey, value) }
-        reloadPluginsFromSettings()
+        launchBackgroundReloadPluginsFromSettings()
     }
 
     fun isPluginEnabled(pluginKey: String): Boolean {
