@@ -24,10 +24,24 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sdkmanager 'system-images;android-36;android-tv;x86_64' 'emulator' 'build-tools;37.0.0' >/dev/null
-          echo no | avdmanager create avd -n tv -d tv_1080p -k 'system-images;android-36;android-tv;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | avdmanager create avd -n tv -p "$ANDROID_AVD_HOME/tv.avd" -d tv_1080p -k 'system-images;android-36;android-tv;x86_64'
+          test -s "$ANDROID_AVD_HOME/tv.avd/config.ini"
+          if ! test -s "$ANDROID_AVD_HOME/tv.ini"; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s/tv.avd\ntarget=android-36\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/tv.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -x tv
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
           echo "$ANDROID_HOME/build-tools/37.0.0" >> "$GITHUB_PATH"
+          mkdir -p tv-results
+          "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -no-metrics -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          export TV_PID=$!
+          trap 'tail -70 "$RUNNER_TEMP/emulator.log"' ERR
+          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]]; do kill -0 "$TV_PID" || exit 1; sleep 3; done'
+          adb shell pm list features | grep android.software.leanback
       - name: Build release code with a disposable test signature
         run: |
           set -eu
@@ -40,10 +54,6 @@ jobs:
       - name: Launch via Leanback and exercise the D-pad
         run: |
           set -eu
-          mkdir -p tv-results
-          "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]]; do sleep 3; done' || { tail -70 "$RUNNER_TEMP/emulator.log"; exit 1; }
-          adb shell pm list features | grep android.software.leanback
           adb install "$RUNNER_TEMP/tv.apk"
           adb shell pm grant com.nearo.connect android.permission.POST_NOTIFICATIONS
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p com.nearo.connect
@@ -65,6 +75,7 @@ jobs:
           capture selection
           adb shell input keyevent KEYCODE_BACK
           sleep 1
+          adb exec-out screencap -p > tv-results/back.png
           adb shell logcat -d -b crash
           adb shell dumpsys activity exit-info com.nearo.connect > tv-results/exit-info.txt
           if grep -Eq 'reason=[0-9]+ \((ANR|CRASH|CRASH_NATIVE)\)' tv-results/exit-info.txt; then exit 1; fi
