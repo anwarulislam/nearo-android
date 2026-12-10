@@ -54,13 +54,19 @@ jobs:
       - name: Launch via Leanback and exercise the D-pad
         run: |
           set -eu
-          adb install "$RUNNER_TEMP/tv.apk"
+          adb install --no-incremental "$RUNNER_TEMP/tv.apk"
           adb shell pm grant com.nearo.connect android.permission.POST_NOTIFICATIONS
-          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p com.nearo.connect
+          # TV launchers query MAIN/LEANBACK_LAUNCHER, then start the matching
+          # component explicitly. Implicit am start also requires CATEGORY_DEFAULT.
+          adb shell cmd package query-activities --brief --components -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p com.nearo.connect | tr -d '\r' > tv-results/launcher.txt
+          cat tv-results/launcher.txt
+          activity=com.nearo.connect/org.kde.kdeconnect.ui.MainActivity
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -n "$activity"
           sleep 6
           capture() {
             adb exec-out screencap -p > "tv-results/$1.png"
-            adb shell dumpsys window | grep mCurrentFocus
+            adb shell dumpsys window | grep mCurrentFocus | tee "tv-results/$1-window.txt"
+            adb shell uiautomator dump /sdcard/window.xml >/dev/null && adb exec-out cat /sdcard/window.xml > "tv-results/$1.xml" || true
             adb shell pidof com.nearo.connect
           }
           capture launch
@@ -76,6 +82,8 @@ jobs:
           adb shell input keyevent KEYCODE_BACK
           sleep 1
           adb exec-out screencap -p > tv-results/back.png
+          grep -F "$activity" tv-results/launcher.txt
+          grep -F com.nearo.connect tv-results/launch-window.txt
           adb shell logcat -d -b crash
           adb shell dumpsys activity exit-info com.nearo.connect > tv-results/exit-info.txt
           if grep -Eq 'reason=[0-9]+ \((ANR|CRASH|CRASH_NATIVE)\)' tv-results/exit-info.txt; then exit 1; fi
