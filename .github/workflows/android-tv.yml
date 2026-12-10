@@ -35,6 +35,9 @@ jobs:
           sudo chmod g+rw /dev/kvm
           echo "$ANDROID_HOME/build-tools/37.0.0" >> "$GITHUB_PATH"
           mkdir -p tv-results
+          # Let the emulator import this isolated runner's ADB key on first boot.
+          adb start-server
+          test -s "$HOME/.android/adbkey.pub"
           "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -no-metrics -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
           export TV_PID=$!
           trap 'tail -70 "$RUNNER_TEMP/emulator.log"' ERR
